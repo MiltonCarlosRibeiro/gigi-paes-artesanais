@@ -97,7 +97,7 @@ def wrap(d: ImageDraw.ImageDraw, texto: str, fonte_, largura_max: int):
 
 
 def card_produto(slug: str, nome: str, preco: float = 0.0, peso: str = "", tag: str = "") -> None:
-    """Card do produto: nome + PRECO abaixo (lido do banco) + logo + tag. Peso só no texto do site."""
+    """Card do produto: SOMENTE nome + logo + tag. Preco/peso ficam so no texto do card (embaixo)."""
     W, H = 1200, 900
     img = gradiente(W, H, CREAM, CREAM_DEEP)
     d = ImageDraw.Draw(img)
@@ -112,10 +112,7 @@ def card_produto(slug: str, nome: str, preco: float = 0.0, peso: str = "", tag: 
     for ln in linhas:
         texto_centralizado(d, W, y, ln, f_nome, INK)
         y += 74
-    # preco abaixo do nome (lido do banco na hora; peso NAO vai pra imagem)
-    f_preco = fonte(46, serif=False)
-    preco_txt = f"R$ {preco:.2f}".replace(".", ",")
-    texto_centralizado(d, W, y + 4, preco_txt, f_preco, TERRACOTA)
+    # (sem preco/peso na imagem — o valor fica so embaixo no texto do card do site)
     # tag
     if tag:
         f_tag = fonte(30, serif=False)
