@@ -28,7 +28,7 @@ sys.path.insert(0, str(BASE))
 
 BIO = """🍞 Pães artesanais feitos à mão
 👨‍🍳 Milton & Camila — receita de família italiana
-⏰ Fornada todo dia às 6h (pedidos até 22h)
+⏰ Fornada às 6h (pedidos até 22h)
 💳 Pagamento SOMENTE via PIX — sem taxa de app
 👇 Cardápio e pedidos no link abaixo"""
 

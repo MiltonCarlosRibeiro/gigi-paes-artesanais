@@ -318,7 +318,7 @@ def deck_plataforma(logo_quad, logo_h):
     total = 18
 
     capa(prs, TEMA, "Manual da Plataforma", 
-         "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães todos os dias\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
+         "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
 
     slide_fluxo(prs, TEMA, total, 2, "O fluxo do seu cliente",
                 "Do primeiro clique até o pão quentinho na mão dele",
@@ -498,7 +498,7 @@ def deck_automatizador(logo_quad, logo_h, post_exemplo):
                   "Texto sugerido para o perfil",
                   [("🍞 Pães artesanais feitos à mão", 0),
                    ("👨‍🍳 Milton & Camila — receita de família italiana", 0),
-                   ("⏰ Fornada todos os dias às 6h (corte de pedidos 22h)", 0),
+                   ("⏰ Fornada às 6h (corte de pedidos 22h)", 0),
                    ("💳 Pagamento SOMENTE via PIX — sem taxa de app", 0),
                    ("👇 Peça pelo link abaixo", 0),
                    ("Link: cole a URL do seu site (ex: https://seu-app.onrender.com)", 0)])
