@@ -315,8 +315,7 @@ def novo_prs():
 def deck_plataforma(logo_quad, logo_h):
     prs = novo_prs()
     TEMA = "Manual da Plataforma"
-    slides = []  # (tipo, dados) — montado abaixo direto
-    total = 17
+    total = 18
 
     capa(prs, TEMA, "Manual da Plataforma", 
          "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães todos os dias\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
@@ -438,7 +437,16 @@ def deck_plataforma(logo_quad, logo_h):
                  "⚠  Nunca compartilhe o arquivo .env — ele tem sua chave PIX e senhas.\n\n"
                  "Em caso de dúvida, volte a este manual ou chame o suporte técnico.")
 
-    slide_bullets(prs, TEMA, total, 17, "Resumo rápido",
+    slide_bullets(prs, TEMA, total, 17, "Admin — produtos (CRUD completo)",
+                  "Gerencie os cards direto no navegador, sem mexer em código — /admin → Produtos",
+                  [("Criar produto: nome, preço, peso, tag, estoque e descrição → botão Criar", 0),
+                   ("Editar qualquer campo do card: nome, preço, descrição, tag, estoque e ordem de exibição", 0),
+                   ("Tirar da tela na hora: desmarque 'Aparece no site' (volta quando marcar de novo)", 0),
+                   ("Trocar a foto do card: envie a imagem pelo admin → vira fotos_produtos/{slug}.jpg e o site usa na hora", 0),
+                   ("Excluir definitivamente: botão Excluir (com confirmação) apaga o card do site e do banco", 0),
+                   ("Dica: para editar em massa (vários preços), ainda dá pra editar produtos.py + git push (redeploy automático)", 0)])
+
+    slide_bullets(prs, TEMA, total, 18, "Resumo rápido",
                   "Cole no seu caderno",
                   [("Site público: seu-site.onrender.com", 0),
                    ("Admin: seu-site.onrender.com/admin (senha no .env)", 0),
@@ -506,10 +514,10 @@ def deck_automatizador(logo_quad, logo_h, post_exemplo):
                  "Grátis, em developers.facebook.com — leva ~10 minutos",
                  [(1, "Crie o app", "developers.facebook.com → Meus Apps → Criar App → tipo 'Negócios' → nome 'GIGI Posts'"),
                   (2, "Adicione o produto", "Instagram Graph API / Instagram API with Instagram Login"),
-                  (3, "Graph API Explorer", "Permissões: instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement"),
-                  (4, "Token longo", "No Access Token Tool, gere o token de 60 dias — ou melhor, o token da PÁGINA (não expira)"),
-                  (5, "Ache o IG_USER_ID", "GET /me/accounts → sua página → GET /{page-id}?fields=instagram_business_account → id"),
-                  (6, "Coloque no .env", "IG_USER_ID=... e IG_ACCESS_TOKEN=...")])
+                  (3, "Graph API Explorer", "App GIGI Posts → dropdown 'Obter token' → 'Obter token de acesso do USUÁRIO'"),
+                  (4, "Permissões", "Só instagram_basic + instagram_content_publish (pages_* dá erro nesse fluxo)"),
+                  (5, "Generate Instagram Access Token", "Login @gigipaesartesanais → na tela de consentimento marque TODAS as opções → permitir"),
+                  (6, "IG_USER_ID", "Query me?fields=id,name → Enviar → copia o id. Token dura 60 dias (renova no Access Token Tool)")])
 
     slide_tabela(prs, TEMA, total, 8, "4) Configurando o .env",
                   "Arquivo .env na pasta gigi_app",

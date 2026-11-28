@@ -331,13 +331,21 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
 async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
                                descricao: str = Form(""), preco: float = Form(...),
                                peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ativo: str = Form("")):
+                               ordem: int = Form(0), ativo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
-                                "peso": peso, "tag": tag, "estoque": estoque,
+                                "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
                                 "ativo": ativo == "on"})
     return RedirectResponse(f"/admin/produtos#{slug}")
+
+
+@app.post("/admin/produto/{slug}/deletar")
+def admin_produto_deletar(request: Request, slug: str):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.deletar_produto(slug)
+    return RedirectResponse("/admin/produtos")
 
 
 @app.post("/admin/produto/{slug}/foto")

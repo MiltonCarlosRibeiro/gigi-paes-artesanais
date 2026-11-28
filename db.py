@@ -176,6 +176,10 @@ def criar_produto(p: dict) -> str:
     return slug
 
 
+def deletar_produto(slug: str) -> None:
+    execute("DELETE FROM produtos WHERE slug = ?", (slug,))
+
+
 def atualizar_produto(slug: str, campos: dict) -> None:
     sets, vals = [], []
     for k in ("nome", "descricao", "peso", "tag"):
@@ -187,6 +191,8 @@ def atualizar_produto(slug: str, campos: dict) -> None:
         sets.append("estoque = ?"); vals.append(int(campos["estoque"]))
     if "ativo" in campos:
         sets.append("ativo = ?"); vals.append(1 if campos["ativo"] else 0)
+    if "ordem" in campos:
+        sets.append("ordem = ?"); vals.append(int(campos["ordem"]))
     if sets:
         vals.append(slug)
         execute(f"UPDATE produtos SET {', '.join(sets)} WHERE slug = ?", tuple(vals))
