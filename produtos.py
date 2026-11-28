@@ -29,15 +29,15 @@ PRODUTOS = [
     },
     {
         "slug": "pao-italiano-da-vovo",
-        "nome": "Pão Italiano da Vó",
-        "descricao": "A receita que a família faz há gerações: massa macia, casca dourada e cheiro de padaria de antigamente.",
+        "nome": "Pão Italiano da Vó Amélia",
+        "descricao": "A receita da vó Amélia (Melinha), passada de geração em geração: massa macia, casca dourada e cheiro de padaria.",
         "preco": 15.00, "peso": "700g", "tag": "Receita de família", "estoque": 12, "ordem": 4,
     },
     {
         "slug": "crustoli",
         "nome": "Crustoli da Vó",
-        "descricao": "Massa frita dourada, polvilhada com açúcar e canela. A receita secreta da nossa nonna, do jeitinho dela.",
-        "preco": 12.00, "peso": "6 unidades", "tag": "Doce da nonna", "estoque": 30, "ordem": 5,
+        "descricao": "Massa frita dourada, polvilhada com açúcar e canela. A receita da vó Amélia (Melinha), do jeitinho dela.",
+        "preco": 12.00, "peso": "6 unidades", "tag": "Doce da vó Amélia", "estoque": 30, "ordem": 5,
     },
     {
         "slug": "pao-de-alho",
