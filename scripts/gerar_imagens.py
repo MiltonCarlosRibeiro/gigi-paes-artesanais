@@ -96,26 +96,23 @@ def wrap(d: ImageDraw.ImageDraw, texto: str, fonte_, largura_max: int):
     return linhas
 
 
-def card_produto(slug: str, nome: str, preco: float, peso: str, tag: str) -> None:
+def card_produto(slug: str, nome: str, tag: str = "") -> None:
+    """Card do produto: SOMENTE nome + logo + tag (preco/peso ficam no texto do site,
+    assim nunca ficam desatualizados na imagem)."""
     W, H = 1200, 900
     img = gradiente(W, H, CREAM, CREAM_DEEP)
     d = ImageDraw.Draw(img)
     # circulo dourado decorativo
     d.ellipse([W // 2 - 260, 90, W // 2 + 260, 610], outline=OURO, width=6)
-    d.ellipse([W // 2 - 240, 110, W // 2 + 240, 590], outline=OURO + (), width=0)
     # trigo no centro do circulo
     desenhar_trigo(img, W // 2, 300, 3.2, VERDE)
-    # nome
+    # nome (sem preco/peso na imagem!)
     f_nome = fonte(64)
     linhas = wrap(d, nome, f_nome, W - 160)
     y = 660
     for ln in linhas:
         texto_centralizado(d, W, y, ln, f_nome, INK)
         y += 74
-    # preco + peso
-    f_preco = fonte(46, serif=False)
-    preco_txt = f"R$ {preco:.2f}".replace(".", ",") + (f"  ·  {peso}" if peso else "")
-    texto_centralizado(d, W, y + 6, preco_txt, f_preco, TERRACOTA)
     # tag
     if tag:
         f_tag = fonte(30, serif=False)
@@ -157,11 +154,17 @@ def historia_img() -> None:
     img.save(STATIC / "historia.jpg", quality=90)
 
 
-if __name__ == "__main__":
-    from produtos import PRODUTOS
-    for p in PRODUTOS:
-        card_produto(p["slug"], p["nome"], p["preco"], p["peso"], p.get("tag", ""))
+def main() -> None:
+    """Gera os cards lendo os produtos do BANCO (reflete edições do admin)."""
+    import db
+    db.init_db(seed=True)
+    for p in db.listar_produtos(ativos_apenas=False):
+        card_produto(p["slug"], p["nome"], p.get("tag", ""))
         print("ok", p["slug"])
     hero()
     historia_img()
     print("imagens geradas em", STATIC)
+
+
+if __name__ == "__main__":
+    main()

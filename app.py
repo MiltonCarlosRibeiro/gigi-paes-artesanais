@@ -340,6 +340,16 @@ async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...
     return RedirectResponse(f"/admin/produtos#{slug}")
 
 
+@app.post("/admin/produtos/regerar_imagens")
+def admin_regerar_imagens(request: Request):
+    """Regenera os cards placeholder lendo os produtos atuais do banco."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    from scripts.gerar_imagens import main as gerar
+    gerar()
+    return RedirectResponse("/admin/produtos#imagens")
+
+
 @app.post("/admin/produto/{slug}/deletar")
 def admin_produto_deletar(request: Request, slug: str):
     if not admin_logado(request):

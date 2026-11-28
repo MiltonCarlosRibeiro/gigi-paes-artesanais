@@ -24,6 +24,14 @@
 
   <main class="max-w-6xl mx-auto px-5 py-8 space-y-8">
 
+    <!-- REGERAR IMAGENS -->
+    <section id="imagens" class="bg-italia-verde/10 border border-italia-verde/20 rounded-2xl p-5 flex items-center justify-between flex-wrap gap-3">
+      <p class="text-sm"><b>🖼 Imagens dos cards:</b> os cards são gerados só com nome + logo (preço e peso ficam no texto, então nunca desatualizam).</p>
+      <form method="post" action="/admin/produtos/regerar_imagens">
+        <button class="bg-[#234E36] text-white font-bold py-2.5 px-5 rounded-xl hover:bg-[#1A3A29] text-sm">Regerar imagens dos cards</button>
+      </form>
+    </section>
+
     <!-- NOVO PRODUTO -->
     <section class="bg-white rounded-2xl p-6 shadow-sm">
       <h2 class="fd font-black text-2xl mb-4">+ Novo produto</h2>

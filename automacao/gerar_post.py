@@ -23,8 +23,21 @@ from PIL import Image, ImageDraw, ImageFont
 BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 
-from produtos import PRODUTOS  # noqa: E402
 from automacao.legendas import legenda_completa  # noqa: E402
+
+
+def produtos_do_banco() -> list:
+    """Produtos vivos lidos do banco (reflete edições feitas no /admin)."""
+    try:
+        import db
+        db.init_db(seed=False)
+        ativos = db.listar_produtos(ativos_apenas=True)
+        if ativos:
+            return ativos
+    except Exception:
+        pass
+    from produtos import PRODUTOS  # fallback
+    return PRODUTOS
 
 OUT = BASE / "automacao" / "out"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -57,11 +70,13 @@ def fonte_legivel(tamanho: int) -> ImageFont.FreeTypeFont:
 
 def rotacao() -> int:
     """Índice persistente da rotação (banco se existir, senão arquivo local)."""
+    produtos = produtos_do_banco()
+    n = len(produtos)
     try:
         import db
         db.init_db(seed=False)
         i = db.get_rotacao()
-        nxt = (i + 1) % len(PRODUTOS)
+        nxt = (i + 1) % n
         db.set_rotacao(nxt)
         return nxt
     except Exception:
@@ -70,7 +85,7 @@ def rotacao() -> int:
             i = int(arq.read_text().strip())
         except Exception:
             i = -1
-        nxt = (i + 1) % len(PRODUTOS)
+        nxt = (i + 1) % n
         arq.write_text(str(nxt))
         return nxt
 
@@ -123,7 +138,7 @@ def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
 
 def gerar() -> tuple[Path, Path, dict]:
     idx = rotacao()
-    produto = PRODUTOS[idx]
+    produto = produtos_do_banco()[idx]
     slug = produto["slug"]
 
     S = 1080
