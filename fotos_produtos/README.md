@@ -5,7 +5,7 @@ Nomeie o arquivo exatamente com o **slug** do produto + extensão:
 ```
 hero.jpg                      -> foto grande do topo do site
 hero-historia: historia.jpg   -> foto da pagina Nossa Historia
-pao-fermentacao-natural.jpg   -> Pão de Fermentação Natural
+pao-fermentacao-natural.jpg   -> Pão Artesanal da Casa
 ciabatta.jpg                  -> Ciabatta Artesanal
 focaccia.jpg                 -> Focaccia de Alecrim
 pao-italiano-da-vovo.jpg      -> Pão Italiano da Vó

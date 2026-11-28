@@ -37,7 +37,7 @@ a automação oficial usa **token da API**, não senha.
 Bio sugerida (também em `perfil_pronto.md`, pronta pra copiar):
 
 ```
-🍞 Pães artesanais de fermentação natural
+🍞 Pães artesanais feitos à mão
 👨‍🍳 Milton & Camila — receita de família italiana
 ⏰ Fornada todos os dias às 6h
 💳 Pagamento SOMENTE via PIX (sem taxa de app)

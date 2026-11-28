@@ -131,17 +131,16 @@ def card_produto(slug: str, nome: str, preco: float, peso: str, tag: str) -> Non
 
 def hero() -> None:
     W, H = 1920, 1080
-    img = gradiente(W, H, (62, 48, 34), (35, 26, 18))
+    img = gradiente(W, H, (250, 246, 239), (238, 229, 212))
     d = ImageDraw.Draw(img)
-    # circulos decorativos grandes
+    # circulos decorativos grandes em tons claros
     for i, r in enumerate((520, 400, 280)):
-        cor = (OURO[0], OURO[1], OURO[2])
+        cor = OURO if i == 0 else (35, 78, 54)
         d.ellipse([W // 2 - r, H // 2 - r, W // 2 + r, H // 2 + r],
-                  outline=cor if i == 0 else (250, 246, 239), width=4 if i == 0 else 2)
-    desenhar_trigo(img, W // 2, H // 2 - 60, 5.5, CREAM)
+                  outline=cor, width=4 if i == 0 else 2)
+    desenhar_trigo(img, W // 2, H // 2 - 60, 5.5, VERDE)
     f = fonte(40, serif=False)
-    texto_centralizado(d, W, H - 110, "GIGI · PÃES ARTESANAIS · FORNADA DAS 6H", f, (250, 246, 239))
-    img = img.filter(ImageFilter.GaussianBlur(0.4))
+    texto_centralizado(d, W, H - 110, "GIGI · PÃES ARTESANAIS · FORNADA DAS 6H", f, INK)
     img.save(STATIC / "hero.jpg", quality=90)
 
 

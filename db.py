@@ -154,6 +154,44 @@ def atualizar_estoque(slug: str, novo_estoque: int) -> None:
     execute("UPDATE produtos SET estoque = ? WHERE slug = ?", (novo_estoque, slug))
 
 
+def slugify(texto: str) -> str:
+    import unicodedata
+    nfkd = unicodedata.normalize("NFKD", texto)
+    sem_acento = "".join(c for c in nfkd if not unicodedata.combining(c))
+    slug = "".join(c.lower() if c.isalnum() else "-" for c in sem_acento)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug.strip("-") or "produto"
+
+
+def criar_produto(p: dict) -> str:
+    slug = p.get("slug") or slugify(p["nome"])
+    execute(
+        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
+           VALUES (?,?,?,?,?,?,?,1,?)""",
+        (slug, p["nome"], p.get("descricao", ""), float(p["preco"]),
+         p.get("peso", ""), p.get("tag", ""), int(p.get("estoque", 0)),
+         int(p.get("ordem", 99))),
+    )
+    return slug
+
+
+def atualizar_produto(slug: str, campos: dict) -> None:
+    sets, vals = [], []
+    for k in ("nome", "descricao", "peso", "tag"):
+        if k in campos:
+            sets.append(f"{k} = ?"); vals.append(campos[k])
+    if "preco" in campos:
+        sets.append("preco = ?"); vals.append(float(campos["preco"]))
+    if "estoque" in campos:
+        sets.append("estoque = ?"); vals.append(int(campos["estoque"]))
+    if "ativo" in campos:
+        sets.append("ativo = ?"); vals.append(1 if campos["ativo"] else 0)
+    if sets:
+        vals.append(slug)
+        execute(f"UPDATE produtos SET {', '.join(sets)} WHERE slug = ?", tuple(vals))
+
+
 # ---------- pedidos ----------
 
 def novo_codigo_pedido() -> str:

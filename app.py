@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Form, Response
+from fastapi import FastAPI, Request, Form, Response, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -305,6 +305,51 @@ def admin_estoque(request: Request, slug: str, estoque: int = Form(...)):
         return RedirectResponse("/admin")
     db.atualizar_estoque(slug, max(0, estoque))
     return RedirectResponse("/admin/pedidos#estoque")
+
+
+@app.get("/admin/produtos", response_class=HTMLResponse)
+def admin_produtos(request: Request):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    ctx = context_base(request)
+    ctx["produtos"] = db.listar_produtos(ativos_apenas=False)
+    return templates.TemplateResponse("admin/produtos.html", ctx)
+
+
+@app.post("/admin/produto/novo")
+async def admin_produto_novo(request: Request, nome: str = Form(...), descricao: str = Form(""),
+                              preco: float = Form(...), peso: str = Form(""), tag: str = Form(""),
+                              estoque: int = Form(0)):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
+                             "peso": peso, "tag": tag, "estoque": estoque})
+    return RedirectResponse(f"/admin/produtos#{slug}")
+
+
+@app.post("/admin/produto/{slug}/editar")
+async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
+                               descricao: str = Form(""), preco: float = Form(...),
+                               peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
+                               ativo: str = Form("")):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
+                                "peso": peso, "tag": tag, "estoque": estoque,
+                                "ativo": ativo == "on"})
+    return RedirectResponse(f"/admin/produtos#{slug}")
+
+
+@app.post("/admin/produto/{slug}/foto")
+async def admin_produto_foto(request: Request, slug: str, foto: UploadFile = File(...)):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    from PIL import Image
+    import io
+    dados = await foto.read()
+    img = Image.open(io.BytesIO(dados)).convert("RGB")
+    img.save(BASE_DIR / "fotos_produtos" / f"{slug}.jpg", quality=88)
+    return RedirectResponse(f"/admin/produtos#{slug}")
 
 
 @app.post("/admin/config")

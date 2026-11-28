@@ -11,8 +11,8 @@ HORA_FORNADA = "6h"
 PRODUTOS = [
     {
         "slug": "pao-fermentacao-natural",
-        "nome": "Pão de Fermentação Natural",
-        "descricao": "24h de fermentação lenta no levain. Casca crocante, miolo alveolado e sabor profundo de verdade.",
+        "nome": "Pão Artesanal da Casa",
+        "descricao": "Massa sovada à mão e assada todo dia às 6h. Casca crocante, miolo macio e sabor de padaria de verdade.",
         "preco": 18.00, "peso": "800g", "tag": "Mais vendido", "estoque": 20, "ordem": 1,
     },
     {
