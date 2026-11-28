@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}GIGI Pães Artesanais — fornada das 6h, pagamento só PIX{% endblock %}
+
+{% block content %}
+
+<!-- ===== HERO ===== -->
+<section class="relative min-h-[92vh] flex items-end overflow-hidden">
+  <div class="absolute inset-0">
+    <img src="/fotos/hero.jpg" onerror="this.src='/static/img/hero.jpg'" alt="Pães artesanais GIGI"
+         class="w-full h-full object-cover scale-110" id="hero-img">
+    <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-cream/30"></div>
+  </div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pb-20 pt-40 w-full">
+    <div class="max-w-3xl">
+      <p class="hero-item inline-flex items-center gap-2 bg-cream/90 backdrop-blur px-4 py-2 rounded-full text-xs font-bold tracking-[0.25em] text-italia-verde uppercase mb-6">
+        <span class="w-2 h-2 rounded-full bg-italia-terracota animate-pulse"></span>
+        Fornada de amanhã: {{ proxima_fornada }}
+      </p>
+      <h1 class="hero-item font-display font-black text-cream text-5xl sm:text-7xl lg:text-8xl leading-[0.95] mb-6">
+        Pão de verdade<br>
+        <em class="font-light italic text-italia-ouro">sai às 6h</em> da manhã.
+      </h1>
+      <p class="hero-item text-cream/90 text-lg sm:text-xl max-w-xl mb-8 leading-relaxed">
+        Fermentação natural, massa feita à mão por Milton e Camila.
+        Peça até {{ cfg.hora_corte }}h e receba quentinho na fornada das {{ cfg.hora_fornada }}.
+      </p>
+      <div class="hero-item flex flex-wrap gap-4">
+        <a href="#vitrine" class="bg-italia-terracota hover:bg-[#9c3826] text-white font-bold px-8 py-4 rounded-full transition-all hover:scale-105 shadow-lg shadow-ink/20">
+          Quero minha fornada
+        </a>
+        <a href="/nossa-historia" class="bg-cream/15 hover:bg-cream/25 backdrop-blur border border-cream/40 text-cream font-semibold px-8 py-4 rounded-full transition-all">
+          Nossa história
+        </a>
+      </div>
+      <p class="hero-item mt-6 text-cream/80 text-sm flex items-center gap-2">
+        <svg class="w-5 h-5 text-italia-ouro" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        Pagamento <b>somente PIX</b> — aqui não tem taxa de aplicativo
+      </p>
+    </div>
+  </div>
+
+  <div class="absolute bottom-6 left-1/2 -translate-x-1/2 text-cream/70 animate-bounce">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"/></svg>
+  </div>
+</section>
+
+<!-- ===== MARQUEE ===== -->
+<div class="bg-italia-verde text-cream py-3.5 overflow-hidden whitespace-nowrap">
+  <div id="marquee" class="inline-flex gap-10 font-display text-lg italic">
+    <span>🍞 Fermentação natural de 24h</span><span class="text-italia-ouro">✦</span>
+    <span>Feito à mão</span><span class="text-italia-ouro">✦</span>
+    <span>Só aceitamos PIX</span><span class="text-italia-ouro">✦</span>
+    <span>Fornada das 6h</span><span class="text-italia-ouro">✦</span>
+    <span>Receita de família italiana</span><span class="text-italia-ouro">✦</span>
+  </div>
+</div>
+
+<!-- ===== VITRINE ===== -->
+<section id="vitrine" class="max-w-7xl mx-auto px-5 sm:px-8 pt-24 scroll-mt-24">
+  <div class="text-center mb-14" data-reveal>
+    <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Cardápio da fornada</p>
+    <h2 class="font-display font-black text-4xl sm:text-6xl mb-4">Escolha seus pães</h2>
+    <p class="text-ink-soft max-w-xl mx-auto">Estoque limitado do freezer — quando acaba, acaba. Pedidos até {{ cfg.hora_corte }}h entram na fornada de {{ proxima_fornada }}.</p>
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" x-data="vitrine()">
+    {% for p in produtos %}
+    <article class="card-produto group bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-ink/10 transition-all duration-500 hover:-translate-y-2 flex flex-col" data-reveal>
+      <div class="relative h-52 overflow-hidden">
+        <img src="{{ p.foto }}" alt="{{ p.nome }}" loading="lazy"
+             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+        {% if p.tag %}
+        <span class="absolute top-3 left-3 bg-italia-ouro text-ink text-[11px] font-bold px-3 py-1 rounded-full">{{ p.tag }}</span>
+        {% endif %}
+        <span class="absolute bottom-3 right-3 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full">{{ p.estoque }} disp.</span>
+      </div>
+      <div class="p-5 flex flex-col flex-1">
+        <div class="flex items-baseline justify-between gap-2 mb-1">
+          <h3 class="font-display font-bold text-lg leading-tight">{{ p.nome }}</h3>
+        </div>
+        <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
+            <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
+          </div>
+          <button
+            @click="adicionar($event)"
+            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco }}" data-foto="{{ p.foto }}"
+            class="bg-cream-deep hover:bg-italia-verde hover:text-cream text-ink font-bold text-sm px-4 py-2.5 rounded-full transition-colors"
+            {% if p.estoque <= 0 %}disabled class="opacity-40 cursor-not-allowed"{% endif %}>
+            {% if p.estoque <= 0 %}Esgotado{% else %}+ Quero{% endif %}
+          </button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== COMO FUNCIONA ===== -->
+<section id="como-funciona" class="mt-28 bg-cream-deep py-24 scroll-mt-24">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8">
+    <div class="text-center mb-14" data-reveal>
+      <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Simples assim</p>
+      <h2 class="font-display font-black text-4xl sm:text-5xl">Do pedido ao pão quentinho</h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="passo bg-cream rounded-3xl p-8 text-center shadow-sm" data-reveal>
+        <div class="w-14 h-14 mx-auto mb-5 rounded-full bg-italia-verde text-cream font-display font-black text-2xl flex items-center justify-center">1</div>
+        <h3 class="font-display font-bold text-xl mb-2">Escolha seus pães</h3>
+        <p class="text-ink-soft text-sm">Monte o pedido aqui no site. O estoque é real: o que mostra é o que temos no freezer.</p>
+      </div>
+      <div class="passo bg-cream rounded-3xl p-8 text-center shadow-sm" data-reveal>
+        <div class="w-14 h-14 mx-auto mb-5 rounded-full bg-italia-terracota text-cream font-display font-black text-2xl flex items-center justify-center">2</div>
+        <h3 class="font-display font-bold text-xl mb-2">Pague no PIX</h3>
+        <p class="text-ink-soft text-sm">{{ cfg.aviso_pix }} Gere o QR Code na hora, sem cadastro nem taxa.</p>
+      </div>
+      <div class="passo bg-cream rounded-3xl p-8 text-center shadow-sm" data-reveal>
+        <div class="w-14 h-14 mx-auto mb-5 rounded-full bg-italia-ouro text-ink font-display font-black text-2xl flex items-center justify-center">3</div>
+        <h3 class="font-display font-bold text-xl mb-2">Receba na fornada das {{ cfg.hora_fornada }}</h3>
+        <p class="text-ink-soft text-sm">Pedidos até {{ cfg.hora_corte }}h saem às {{ cfg.hora_fornada }} de {{ proxima_fornada }} — casca crocante, miolo macio.</p>
+      </div>
+    </div>
+
+    <div class="mt-12 bg-italia-verde text-cream rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-4" data-reveal>
+      <div>
+        <h3 class="font-display font-bold text-2xl mb-1">Regra da fornada</h3>
+        <p class="text-cream/80 text-sm">Pedidos feitos até {{ cfg.hora_corte }}h entram na fornada das {{ cfg.hora_fornada }} de {{ proxima_fornada }}. Depois das {{ cfg.hora_corte }}h, seu pedido vai para a fornada seguinte.</p>
+      </div>
+      <a href="#vitrine" class="shrink-0 bg-italia-terracota hover:bg-[#9c3826] text-white font-bold px-7 py-3.5 rounded-full transition-colors">Fazer pedido agora</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HISTORIA TEASER ===== -->
+<section class="max-w-7xl mx-auto px-5 sm:px-8 py-24">
+  <div class="grid md:grid-cols-2 gap-12 items-center">
+    <div class="order-2 md:order-1" data-reveal>
+      <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Nossa história</p>
+      <h2 class="font-display font-black text-4xl sm:text-5xl mb-5">Começou na cozinha da vó, com ovos e muita farinha</h2>
+      <p class="text-ink-soft leading-relaxed mb-6">
+        Milton cresceu vendo a nonna fazer pães e crustoli — aquela massa frita dourada que perfumava a casa.
+        Ao lado da esposa Camila, transformou essa memória em fornada: todo dia às 6h, pão artesanal de verdade.
+      </p>
+      <a href="/nossa-historia" class="inline-block border-2 border-italia-verde text-italia-verde hover:bg-italia-verde hover:text-cream font-bold px-7 py-3 rounded-full transition-colors">Ler a história completa</a>
+    </div>
+    <div class="order-1 md:order-2" data-reveal>
+      <div class="relative">
+        <img src="/fotos/historia.jpg" onerror="this.src='/static/img/historia.jpg'" alt="Milton e Camila na cozinha"
+             class="rounded-[2.5rem] shadow-2xl w-full object-cover aspect-[4/5]">
+        <div class="absolute -bottom-6 -left-6 bg-italia-terracota text-white rounded-2xl px-6 py-4 shadow-xl rotate-[-3deg]">
+          <p class="font-display font-black text-2xl">Desde a nonna</p>
+          <p class="text-xs text-white/80">receita de família italiana</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA FINAL ===== -->
+<section class="max-w-7xl mx-auto px-5 sm:px-8 pb-8">
+  <div class="relative overflow-hidden rounded-[2.5rem] bg-italia-verdeesc text-cream text-center px-6 py-20" data-reveal>
+    <img src="/static/img/logo-simbolo.svg" class="w-24 h-24 mx-auto mb-6 opacity-90">
+    <h2 class="font-display font-black text-4xl sm:text-6xl mb-4">A fornada de {{ proxima_fornada }} está quase fechando</h2>
+    <p class="text-cream/80 max-w-lg mx-auto mb-8">Faça seu pedido no site, pague no PIX e receba seu pão quentinho. Só aceitamos PIX — porque artesanal de verdade não divide o lucro com app.</p>
+    <div class="flex flex-wrap justify-center gap-4">
+      <a href="#vitrine" class="bg-italia-terracota hover:bg-[#9c3826] text-white font-bold px-8 py-4 rounded-full transition-all hover:scale-105">Ver cardápio</a>
+      <a href="https://wa.me/{{ cfg.whatsapp }}" target="_blank" class="border border-cream/40 hover:bg-cream/10 text-cream font-semibold px-8 py-4 rounded-full transition-colors">Pedir no WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

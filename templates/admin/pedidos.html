@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedidos — GIGI Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Outfit',sans-serif}.fd{font-family:'Fraunces',serif'}</style>
+</head>
+<body class="bg-[#FAF6EF] text-[#2B2118] min-h-screen">
+  <header class="bg-[#1A3A29] text-[#FAF6EF] sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/logo-simbolo.svg" class="w-9 h-9">
+        <div><p class="fd font-black text-xl leading-none">GIGI</p><p class="text-[10px] tracking-[0.3em] text-white/60">PEDIDOS</p></div>
+      </div>
+      <div class="flex gap-3 text-sm">
+        <a href="/" target="_blank" class="hover:underline">Ver site</a>
+        <a href="/admin/logout" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-semibold">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 py-8 space-y-10">
+
+    <!-- PEDIDOS -->
+    <section>
+      <h2 class="fd font-black text-3xl mb-5">Pedidos ({{ pedidos|length }})</h2>
+      <div class="space-y-4">
+        {% for p in pedidos %}
+        <details id="{{ p.codigo }}" class="bg-white rounded-2xl shadow-sm overflow-hidden group">
+          <summary class="cursor-pointer list-none p-5 flex flex-wrap items-center gap-4">
+            <span class="fd font-black text-lg">{{ p.codigo }}</span>
+            <span class="text-sm font-semibold">{{ p.nome }}</span>
+            <span class="text-sm text-ink-soft">R$ {{ "%.2f"|format(p.total)|replace(".", ",") }}</span>
+            <span class="text-xs text-ink-soft">{{ p.criado_em }}</span>
+            <span class="ml-auto text-xs font-bold px-3 py-1.5 rounded-full
+              {% if p.status == 'aguardando_pagamento' %}bg-yellow-100 text-yellow-800
+              {% elif p.status == 'pago' %}bg-blue-100 text-blue-800
+              {% elif p.status == 'em_producao' %}bg-purple-100 text-purple-800
+              {% elif p.status == 'saiu_para_entrega' %}bg-orange-100 text-orange-800
+              {% elif p.status == 'entregue' %}bg-green-100 text-green-800
+              {% else %}bg-red-100 text-red-800{% endif %}">{{ p.status|replace('_',' ') }}</span>
+          </summary>
+          <div class="border-t border-black/5 p-5 grid gap-5 md:grid-cols-2">
+            <div class="text-sm space-y-1.5">
+              <p><b>WhatsApp:</b> <a class="text-green-700 underline" href="https://wa.me/{{ p.whatsapp }}" target="_blank">{{ p.whatsapp }}</a></p>
+              <p><b>Tipo:</b> {{ p.tipo }}</p>
+              {% if p.endereco %}<p><b>Endereço:</b> {{ p.endereco }}{% if p.bairro %}, {{ p.bairro }}{% endif %}</p>{% endif %}
+              {% if p.observacao %}<p><b>Obs:</b> {{ p.observacao }}</p>{% endif %}
+              <ul class="mt-2 space-y-1">
+                {% for item in p.itens_lista %}
+                <li>• {{ item.qtd }}× {{ item.nome }} — R$ {{ "%.2f"|format(item.preco*item.qtd)|replace(".", ",") }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            <form method="post" action="/admin/pedido/{{ p.codigo }}/status" class="flex flex-wrap gap-2 content-start">
+              {% for s in status_opcoes %}
+              <button name="status" value="{{ s }}"
+                class="text-xs font-bold px-3.5 py-2 rounded-full border transition-colors
+                  {% if p.status == s %}bg-[#234E36] text-white border-[#234E36]{% else %}border-black/15 hover:border-[#234E36] hover:text-[#234E36]{% endif %}">{{ s|replace('_',' ') }}</button>
+              {% endfor %}
+            </form>
+          </div>
+        </details>
+        {% else %}
+        <p class="text-ink-soft">Nenhum pedido ainda. Divulgue o site! 🥖</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ESTOQUE -->
+    <section id="estoque">
+      <h2 class="fd font-black text-3xl mb-5">Estoque do freezer (fornada atual)</h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for pr in produtos %}
+        <form method="post" action="/admin/produto/{{ pr.slug }}/estoque" class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+          <img src="{{ '/fotos/' + pr.slug + '.jpg' if false else '/static/img/produtos/' + pr.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-12 h-12 rounded-xl object-cover">
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm truncate">{{ pr.nome }}</p>
+            <input name="estoque" type="number" min="0" value="{{ pr.estoque }}"
+                   class="w-full mt-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#234E36]">
+          </div>
+          <button class="bg-[#234E36] text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-[#1A3A29]">Salvar</button>
+        </form>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- CONFIG -->
+    <section id="config">
+      <h2 class="fd font-black text-3xl mb-5">Configurações (PIX e WhatsApp)</h2>
+      <form method="post" action="/admin/config" class="bg-white rounded-2xl p-6 shadow-sm grid sm:grid-cols-3 gap-4 items-end">
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Sua chave PIX</label>
+          <input name="pix_chave" value="{{ cfg.pix_chave }}" placeholder="CPF/CNPJ/e-mail/aleatória" class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1.5">WhatsApp (com DDI+DDD)</label>
+          <input name="whatsapp" value="{{ cfg.whatsapp }}" placeholder="5511999998888" class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+        </div>
+        <button class="bg-[#B4432F] text-white font-bold py-3 rounded-xl hover:bg-[#9c3826]">Salvar configurações</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

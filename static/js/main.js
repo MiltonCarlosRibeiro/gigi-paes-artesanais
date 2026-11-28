@@ -1,0 +1,130 @@
+/* GIGI Pães Artesanais — front: carrinho (Alpine), animações (GSAP+Lenis) */
+
+// ---------- store do carrinho ----------
+document.addEventListener('alpine:init', () => {
+  Alpine.store('cart', {
+    aberto: false,
+    itens: JSON.parse(localStorage.getItem('gigi_cart') || '[]'),
+    abrir() { this.aberto = true; document.body.style.overflow = 'hidden'; },
+    fechar() { this.aberto = false; document.body.style.overflow = ''; },
+    _salvar() { localStorage.setItem('gigi_cart', JSON.stringify(this.itens)); },
+    add(prod) {
+      const existente = this.itens.find(i => i.slug === prod.slug);
+      if (existente) existente.qtd += 1; else this.itens.push({ ...prod, qtd: 1 });
+      this._salvar(); this.abrir();
+    },
+    setQtd(slug, qtd) {
+      const it = this.itens.find(i => i.slug === slug);
+      if (!it) return;
+      it.qtd = qtd;
+      if (it.qtd <= 0) this.itens = this.itens.filter(i => i.slug !== slug);
+      this._salvar();
+    },
+    totalItens() { return this.itens.reduce((s, i) => s + i.qtd, 0); },
+    total() { return this.itens.reduce((s, i) => s + i.preco * i.qtd, 0); },
+    limpar() { this.itens = []; this._salvar(); }
+  });
+
+  // vitrine: botão "+ Quero" lê data-* do botão
+  Alpine.data('vitrine', () => ({
+    adicionar(ev) {
+      const d = ev.currentTarget.dataset;
+      Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto });
+    }
+  }));
+
+  // lista do drawer
+  Alpine.data('carrinhoLista', () => ({
+    get itens() { return Alpine.store('cart').itens; },
+    aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
+    diminuir(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },
+    total() { return Alpine.store('cart').total(); }
+  }));
+
+  // página de checkout
+  Alpine.data('checkoutPage', () => ({
+    form: { nome: '', whatsapp: '', tipo: 'entrega', endereco: '', bairro: '', observacao: '' },
+    erro: '',
+    enviando: false,
+    get itens() { return Alpine.store('cart').itens; },
+    total() { return Alpine.store('cart').total(); },
+    async enviar() {
+      this.erro = '';
+      if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
+      this.enviando = true;
+      try {
+        const resp = await fetch('/api/pedido', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...this.form, itens: this.itens })
+        });
+        const data = await resp.json();
+        if (!resp.ok) { this.erro = data.erro || 'Não foi possível registrar o pedido.'; this.enviando = false; return; }
+        Alpine.store('cart').limpar();
+        window.location.href = data.acompanhar;
+      } catch (e) {
+        this.erro = 'Falha de conexão. Tente de novo.';
+        this.enviando = false;
+      }
+    }
+  }));
+
+  // página de acompanhamento (PIX)
+  Alpine.data('paginaPedido', () => ({
+    copiado: false,
+    get payload() { return (window.PEDIDO && window.PEDIDO.pixPayload) || ''; },
+    get whatsappUrl() { return (window.PEDIDO && window.PEDIDO.whatsappUrl) || '#'; },
+    copiar() {
+      const el = document.getElementById('pixcopia');
+      if (navigator.clipboard) navigator.clipboard.writeText(this.payload);
+      if (el) { el.select(); document.execCommand('copy'); }
+      this.copiado = true;
+      setTimeout(() => this.copiado = false, 2000);
+    }
+  }));
+});
+
+// ---------- smooth scroll (Lenis) + animações ----------
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof Lenis !== 'undefined') {
+    const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+  }
+
+  const header = document.getElementById('header');
+  const onScroll = () => {
+    if (!header) return;
+    if (window.scrollY > 40) {
+      header.classList.add('bg-cream/90', 'backdrop-blur-md', 'shadow-sm');
+    } else {
+      header.classList.remove('bg-cream/90', 'backdrop-blur-md', 'shadow-sm');
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  if (typeof gsap !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // hero
+    gsap.from('.hero-item', { y: 40, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out', delay: 0.2 });
+    gsap.to('#hero-img', { scale: 1.02, ease: 'none', scrollTrigger: { trigger: 'section', start: 'top top', end: 'bottom top', scrub: true } });
+
+    // marquee infinito
+    const mq = document.getElementById('marquee');
+    if (mq) {
+      const clone = mq.innerHTML;
+      mq.innerHTML = clone + clone + clone + clone;
+      gsap.to('#marquee', { xPercent: -25, duration: 22, ease: 'none', repeat: -1 });
+    }
+
+    // reveals
+    gsap.utils.toArray('[data-reveal]').forEach((el) => {
+      gsap.from(el, {
+        y: 50, opacity: 0, duration: 0.9, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%' }
+      });
+    });
+  }
+});

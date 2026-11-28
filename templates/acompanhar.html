@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Pedido {{ pedido.codigo }} — GIGI Pães Artesanais{% endblock %}
+
+{% block content %}
+<section class="pt-32 pb-24 max-w-3xl mx-auto px-5 sm:px-8" x-data="paginaPedido()">
+  <div class="text-center mb-10" data-reveal>
+    <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Pedido registrado</p>
+    <h1 class="font-display font-black text-4xl sm:text-6xl mb-3">{{ pedido.codigo }}</h1>
+    <p class="text-ink-soft">Obrigado, <b>{{ pedido.nome }}</b>! Seu pedido entrou para a fornada de <b>{{ proxima_fornada }}</b>.</p>
+  </div>
+
+  {% if pedido.status == 'aguardando_pagamento' %}
+  <!-- ===== ETAPA PIX ===== -->
+  <div class="bg-white rounded-[2rem] shadow-xl shadow-ink/5 p-6 sm:p-10 text-center" data-reveal>
+    <div class="inline-block bg-italia-verde/10 text-italia-verde font-bold px-4 py-1.5 rounded-full text-sm mb-5">1 · Pague com o PIX abaixo</div>
+    <h2 class="font-display font-black text-3xl mb-2">R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }}</h2>
+    <p class="text-sm text-ink-soft mb-6">Aponte a câmera do seu banco no QR Code ou use o Copia e Cola</p>
+
+    <div class="inline-block bg-white p-4 rounded-3xl border-2 border-dashed border-italia-verde/30 mb-6">
+      <img src="/pix/qr/{{ pedido.codigo }}.png" alt="QR Code PIX do pedido {{ pedido.codigo }}" class="w-56 h-56 mx-auto">
+    </div>
+
+    <div class="max-w-md mx-auto mb-6">
+      <div class="flex gap-2">
+        <input id="pixcopia" readonly :value="payload"
+               class="flex-1 min-w-0 rounded-xl border border-ink/15 bg-cream/70 px-4 py-3 text-xs font-mono truncate">
+        <button @click="copiar()"
+                class="shrink-0 bg-ink text-cream font-bold px-5 rounded-xl hover:bg-italia-verde transition-colors text-sm">
+          <span x-show="!copiado">Copiar</span><span x-show="copiado">Copiado ✓</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-italia-verde/10 border border-italia-verde/20 rounded-2xl p-4 text-sm text-ink-soft mb-8">
+      {{ cfg.aviso_pix }}
+    </div>
+
+    <a :href="whatsappUrl" target="_blank"
+       class="inline-block w-full bg-[#25D366] hover:bg-[#1fb857] text-white font-bold text-lg py-4 rounded-full transition-all hover:scale-[1.01] shadow-lg shadow-[#25D366]/30 mb-3">
+      2 · Confirmar no WhatsApp
+    </a>
+    <p class="text-xs text-ink-soft">Clique para abrir o WhatsApp com o pedido pronto — anexe o comprovante do PIX.</p>
+  </div>
+  {% else %}
+  <div class="bg-italia-verde text-cream rounded-[2rem] p-10 text-center" data-reveal>
+    <p class="font-display font-black text-3xl mb-2">Status: {{ pedido.status|replace('_',' ') }}</p>
+    <p class="text-cream/80">Seu pedido já está com a gente. Qualquer dúvida, chame no WhatsApp.</p>
+  </div>
+  {% endif %}
+
+  <!-- ===== RESUMO ===== -->
+  <div class="mt-8 bg-cream-deep rounded-3xl p-6 sm:p-8" data-reveal>
+    <h3 class="font-display font-bold text-xl mb-4">Seu pedido</h3>
+    <ul class="divide-y divide-ink/10 mb-4">
+      {% for item in pedido.itens_lista %}
+      <li class="py-3 flex justify-between text-sm">
+        <span><b>{{ item.qtd }}×</b> {{ item.nome }}</span>
+        <span class="font-semibold">R$ {{ "%.2f"|format(item.preco * item.qtd)|replace(".", ",") }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="flex justify-between font-display text-2xl font-black border-t border-ink/10 pt-4">
+      <span>Total</span><span>R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }}</span>
+    </div>
+    <p class="text-sm text-ink-soft mt-4">
+      {{ 'Entrega' if pedido.tipo == 'entrega' else 'Retirada' }}:
+      {% if pedido.tipo == 'entrega' %}{{ pedido.endereco }}{% if pedido.bairro %}, {{ pedido.bairro }}{% endif %}{% else %}{{ cfg.endereco_retirada }}{% endif %}
+      {% if pedido.observacao %}<br>Obs: {{ pedido.observacao }}{% endif %}
+    </p>
+    <p class="text-xs text-ink-soft mt-4">Pedido feito em {{ pedido.criado_em }} ·acompanhe nesta página: {{ cfg.site_url }}/acompanhar/{{ pedido.codigo }}</p>
+  </div>
+</section>
+
+<script>
+  // dados repassados pelo servidor para o JS da pagina
+  window.PEDIDO = {
+    codigo: {{ pedido.codigo | tojson }},
+    total: {{ pedido.total }},
+    pixPayload: {{ pix_payload | tojson }},
+    whatsappUrl: {{ whatsapp_url | tojson }}
+  };
+</script>
+{% endblock %}

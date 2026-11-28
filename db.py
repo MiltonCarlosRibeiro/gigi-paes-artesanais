@@ -1,0 +1,214 @@
+"""Camada de dados da GIGI.
+
+Desenvolvimento local: SQLite em arquivo (data/gigi.db) - zero configuracao.
+Producao gratis (Render/Vercel, disco efemero): configure TURSO_DATABASE_URL e
+TURSO_AUTH_TOKEN no .env para usar um banco SQLite serverless persistente
+(Turso, plano free) via libsql. O mesmo codigo SQL funciona nos dois.
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+import threading
+import time
+import uuid
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "data" / "gigi.db"
+_lock = threading.Lock()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS produtos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    nome TEXT NOT NULL,
+    descricao TEXT NOT NULL,
+    preco REAL NOT NULL,
+    peso TEXT NOT NULL DEFAULT '',
+    tag TEXT NOT NULL DEFAULT '',
+    estoque INTEGER NOT NULL DEFAULT 0,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    ordem INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS pedidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo TEXT UNIQUE NOT NULL,
+    nome TEXT NOT NULL,
+    whatsapp TEXT NOT NULL,
+    tipo TEXT NOT NULL DEFAULT 'entrega',      -- entrega | retirada
+    endereco TEXT NOT NULL DEFAULT '',
+    bairro TEXT NOT NULL DEFAULT '',
+    observacao TEXT NOT NULL DEFAULT '',
+    itens TEXT NOT NULL,                        -- JSON [{slug,nome,preco,qtd}]
+    total REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
+    pago_em TEXT,
+    criado_em TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS config (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS post_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    ultimo_indice INTEGER NOT NULL DEFAULT -1
+);
+"""
+
+
+def _usar_turso() -> bool:
+    return bool(os.getenv("TURSO_DATABASE_URL"))
+
+
+def conectar() -> sqlite3.Connection:
+    """Retorna conexao sqlite3 (local) ou cliente libsql (Turso)."""
+    if _usar_turso():
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            import libsql  # pacote novo (Turso)
+        except ImportError:
+            import libsql_experimental as libsql  # type: ignore
+        kwargs = {}
+        token = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+        if token:
+            kwargs["auth_token"] = token
+        conn = libsql.connect(os.getenv("TURSO_DATABASE_URL"), **kwargs)
+        try:
+            conn.execute("PRAGMA busy_timeout = 5000")
+        except Exception:
+            pass
+        return conn  # type: ignore
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def init_db(seed: bool = True) -> None:
+    with _lock:
+        conn = conectar()
+        try:
+            conn.executescript(SCHEMA)
+            if seed:
+                from produtos import PRODUTOS, CONFIG_PADRAO
+                for p in PRODUTOS:
+                    conn.execute(
+                        """INSERT OR IGNORE INTO produtos
+                           (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
+                           VALUES (?,?,?,?,?,?,?,1,?)""",
+                        (p["slug"], p["nome"], p["descricao"], p["preco"],
+                         p["peso"], p.get("tag", ""), p["estoque"], p["ordem"]),
+                    )
+                for k, v in CONFIG_PADRAO.items():
+                    conn.execute("INSERT OR IGNORE INTO config (chave,valor) VALUES (?,?)", (k, v))
+            conn.commit()
+        finally:
+            conn.close()
+
+
+# ---------- helpers genericos ----------
+
+def query(sql: str, params=(), um=False):
+    with _lock:
+        conn = conectar()
+        try:
+            cur = conn.execute(sql, params)
+            cols = [c[0] for c in cur.description] if cur.description else []
+            rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+            conn.commit()
+            return (rows[0] if rows else None) if um else rows
+        finally:
+            conn.close()
+
+
+def execute(sql: str, params=()) -> int:
+    with _lock:
+        conn = conectar()
+        try:
+            cur = conn.execute(sql, params)
+            conn.commit()
+            return cur.lastrowid or 0
+        finally:
+            conn.close()
+
+
+# ---------- produtos ----------
+
+def listar_produtos(ativos_apenas: bool = True):
+    sql = "SELECT * FROM produtos"
+    if ativos_apenas:
+        sql += " WHERE ativo = 1"
+    sql += " ORDER BY ordem, id"
+    return [dict(r) for r in query(sql)]
+
+
+def produto_por_slug(slug: str):
+    r = query("SELECT * FROM produtos WHERE slug = ?", (slug,), um=True)
+    return dict(r) if r else None
+
+
+def atualizar_estoque(slug: str, novo_estoque: int) -> None:
+    execute("UPDATE produtos SET estoque = ? WHERE slug = ?", (novo_estoque, slug))
+
+
+# ---------- pedidos ----------
+
+def novo_codigo_pedido() -> str:
+    return "GIGI-" + uuid.uuid4().hex[:4].upper()
+
+
+def criar_pedido(dados: dict) -> dict:
+    codigo = novo_codigo_pedido()
+    execute(
+        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,endereco,bairro,observacao,itens,total,criado_em)
+           VALUES (?,?,?,?,?,?,?,?,?,?)""",
+        (codigo, dados["nome"], dados["whatsapp"], dados["tipo"], dados.get("endereco", ""),
+         dados.get("bairro", ""), dados.get("observacao", ""), dados["itens_json"],
+         dados["total"], time.strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    return buscar_pedido(codigo)
+
+
+def buscar_pedido(codigo: str):
+    r = query("SELECT * FROM pedidos WHERE codigo = ?", (codigo,), um=True)
+    return dict(r) if r else None
+
+
+def listar_pedidos(limit: int = 200):
+    return [dict(r) for r in query(
+        "SELECT * FROM pedidos ORDER BY id DESC LIMIT ?", (limit,))]
+
+
+def mudar_status(codigo: str, status: str) -> None:
+    pago_em = time.strftime("%Y-%m-%d %H:%M:%S") if status == "pago" else None
+    if pago_em:
+        execute("UPDATE pedidos SET status=?, pago_em=? WHERE codigo=?", (status, pago_em, codigo))
+    else:
+        execute("UPDATE pedidos SET status=? WHERE codigo=?", (status, codigo))
+
+
+# ---------- config ----------
+
+def get_config(chave: str, default: str = "") -> str:
+    r = query("SELECT valor FROM config WHERE chave = ?", (chave,), um=True)
+    return r["valor"] if r else default
+
+
+def set_config(chave: str, valor: str) -> None:
+    execute("INSERT INTO config (chave,valor) VALUES (?,?) "
+            "ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", (chave, valor))
+
+
+# ---------- estado da rotacao de posts ----------
+
+def get_rotacao() -> int:
+    r = query("SELECT ultimo_indice FROM post_state WHERE id = 1", um=True)
+    return r["ultimo_indice"] if r else -1
+
+
+def set_rotacao(i: int) -> None:
+    execute("INSERT INTO post_state (id, ultimo_indice) VALUES (1, ?) "
+            "ON CONFLICT(id) DO UPDATE SET ultimo_indice=excluded.ultimo_indice", (i,))

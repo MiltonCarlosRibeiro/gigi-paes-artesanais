@@ -1,0 +1,11 @@
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+jinja2==3.1.*
+python-multipart==0.0.18
+qrcode[pil]==8.0
+pillow==11.*
+itsdangerous==2.2.*
+# Banco persistente em producao no Render (Turso/libSQL, plano free) — obrigatorio no deploy
+libsql>=0.1.0
+# Opcional: apenas para regenerar os manuais PPTX (scripts/gerar_manuais.py)
+# python-pptx==1.0.*

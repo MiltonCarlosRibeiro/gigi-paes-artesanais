@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Nossa História — GIGI Pães Artesanais{% endblock %}
+
+{% block content %}
+<section class="pt-36 pb-20 max-w-5xl mx-auto px-5 sm:px-8">
+  <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3 text-center" data-reveal>Nossa história</p>
+  <h1 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl text-center leading-[1.02] mb-10" data-reveal>
+    Entre <em class="italic font-light text-italia-verde">ovos</em>, <em class="italic font-light text-italia-terracota">farinha</em><br>e a memória da vó
+  </h1>
+
+  <div class="relative max-w-3xl mx-auto" data-reveal>
+    <img src="/fotos/historia.jpg" onerror="this.src='/static/img/historia.jpg'" alt="A cozinha da vó"
+         class="rounded-[2.5rem] shadow-2xl w-full object-cover aspect-[16/9] mb-14">
+
+    <div class="prose-story space-y-6 text-lg leading-relaxed text-ink-soft">
+      <p class="font-display text-2xl text-ink leading-snug">
+        Tudo começou na cozinha da minha vó. Descente de italianos, ela acordava cedo para fazer pães
+        e crustoli — aquela massa frita dourada, polvilhada com açúcar e canela, que perfumava a casa inteira.
+      </p>
+      <p>
+        Eu, o <b class="text-ink">Milton Carlos Ribeiro</b>, acompanhava cada passo: as mãos sovando a massa,
+        os ovos quebrando na tigela, a farinha levantando poeira no ar. Cresci em meio a ovos e muita farinha —
+        e foi ali que me apaixonei por pães artesanais de verdade.
+      </p>
+      <p>
+        Anos depois, conheci a <b class="text-ink">Camila Uchimura</b>, minha esposa. Juntos, resolvemos
+        transformar essa memória de família em fornada: nasce a <b class="text-ink">GIGI Pães Artesanais</b>.
+      </p>
+      <p>
+        Hoje cada pão é pré-assado com carinho, guardado no freezer e finalizado às <b class="text-ink">6h da manhã</b> —
+        sai com casca crocante, miolo macio e aquele cheiro de padaria que parece mágica.
+      </p>
+      <p>
+        E sabe de uma coisa? Aqui a gente trabalha <b class="text-ink">somente com PIX</b>. Sem aplicativo no meio,
+        sem taxa escondida: você paga direto para quem amassa, e o pão sai mais em conta para você.
+      </p>
+    </div>
+
+    <div class="mt-14 grid sm:grid-cols-3 gap-6 text-center">
+      <div class="bg-cream-deep rounded-3xl p-6" data-reveal>
+        <p class="font-display font-black text-4xl text-italia-verde">24h</p>
+        <p class="text-sm text-ink-soft mt-1">de fermentação natural no levain</p>
+      </div>
+      <div class="bg-cream-deep rounded-3xl p-6" data-reveal>
+        <p class="font-display font-black text-4xl text-italia-terracota">6h</p>
+        <p class="text-sm text-ink-soft mt-1">toda fornada sai quentinha</p>
+      </div>
+      <div class="bg-cream-deep rounded-3xl p-6" data-reveal>
+        <p class="font-display font-black text-4xl text-italia-ouro">100%</p>
+        <p class="text-sm text-ink-soft mt-1">artesanal, feito à mão, só PIX</p>
+      </div>
+    </div>
+
+    <div class="mt-14 text-center" data-reveal>
+      <a href="/#vitrine" class="inline-block bg-italia-verde hover:bg-italia-verdeesc text-cream font-bold px-9 py-4 rounded-full transition-all hover:scale-105 shadow-lg shadow-italia-verde/25">
+        Quero provar essa fornada
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

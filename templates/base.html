@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}GIGI Pães Artesanais — fornada das 6h{% endblock %}</title>
+  <meta name="description" content="Pães artesanais de fermentação natural feitos por Milton e Camila. Peça até 22h e receba na fornada das 6h de amanhã. Pagamento somente via PIX.">
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Outfit:wght@300..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream:  { DEFAULT: '#FAF6EF', deep: '#F3ECDF' },
+            ink:    { DEFAULT: '#2B2118', soft: '#5C5044' },
+           italia: { verde: '#234E36', verdeesc: '#1A3A29', terracota: '#B4432F', ouro: '#C9A227' }
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Outfit', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-cream text-ink font-sans antialiased overflow-x-hidden" x-data="{ menuAberto: false }">
+
+  <!-- ===== HEADER ===== -->
+  <header id="header" class="fixed top-0 inset-x-0 z-40 transition-all duration-500">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <img src="/static/img/logo-simbolo.svg" alt="GIGI" class="w-10 h-10 transition-transform duration-500 group-hover:rotate-12">
+        <span class="leading-none">
+          <span class="block font-display font-black text-2xl tracking-tight">GIGI</span>
+          <span class="block text-[10px] tracking-[0.35em] text-italia-verde font-semibold mt-0.5">PÃES ARTESANAIS</span>
+        </span>
+      </a>
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
+        <a href="/#vitrine" class="hover:text-italia-terracota transition-colors">Cardápio</a>
+        <a href="/nossa-historia" class="hover:text-italia-terracota transition-colors">Nossa História</a>
+        <a href="/#como-funciona" class="hover:text-italia-terracota transition-colors">Como funciona</a>
+      </nav>
+      <div class="flex items-center gap-3">
+        <button @click="$store.cart.abrir()" class="relative bg-italia-verde text-cream px-4 sm:px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-italia-verdeesc transition-colors flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l-1.263 12c-.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l-1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span x-show="$store.cart.totalItens() > 0" x-text="$store.cart.totalItens()"
+                class="absolute -top-1.5 -right-1.5 bg-italia-terracota text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center"></span>
+        </button>
+        <a href="/#vitrine" class="hidden sm:inline-block border border-ink/20 px-5 py-2.5 rounded-full text-sm font-semibold hover:border-italia-verde hover:text-italia-verde transition-colors">Fazer pedido</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== DRAWER CARRINHO ===== -->
+  <div x-data x-show="$store.cart.aberto" x-cloak
+       class="fixed inset-0 z-50" aria-hidden="true">
+    <div class="absolute inset-0 bg-ink/50 backdrop-blur-sm" @click="$store.cart.fechar()"></div>
+    <aside class="absolute right-0 top-0 h-full w-full max-w-md bg-cream shadow-2xl flex flex-col"
+           x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+           x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full">
+      <div class="flex items-center justify-between px-6 py-5 border-b border-ink/10">
+        <h2 class="font-display text-2xl font-bold">Seu pedido</h2>
+        <button @click="$store.cart.fechar()" class="w-9 h-9 rounded-full hover:bg-ink/5 flex items-center justify-center text-xl">×</button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-6 py-4" x-data="carrinhoLista()">
+        <template x-if="itens.length === 0">
+          <div class="h-full flex flex-col items-center justify-center text-center gap-3 text-ink-soft">
+            <img src="/static/img/logo-simbolo.svg" class="w-14 h-14 opacity-40">
+            <p class="font-display text-xl">Carrinho vazio</p>
+            <p class="text-sm">Escolha seus pães na vitrine e monte o pedido da fornada.</p>
+          </div>
+        </template>
+        <ul class="divide-y divide-ink/10">
+          <template x-for="item in itens" :key="item.slug">
+            <li class="py-4 flex gap-4 items-center">
+              <img :src="item.foto" class="w-16 h-16 rounded-xl object-cover" :alt="item.nome">
+              <div class="flex-1 min-w-0">
+                <p class="font-semibold truncate" x-text="item.nome"></p>
+                <p class="text-sm text-ink-soft" x-text="'R$ ' + item.preco.toFixed(2).replace('.', ',')"></p>
+                <div class="mt-1.5 inline-flex items-center border border-ink/15 rounded-full">
+                  <button @click="diminuir(item)" class="w-7 h-7 text-lg leading-none hover:text-italia-terracota">−</button>
+                  <span class="w-7 text-center text-sm font-bold" x-text="item.qtd"></span>
+                  <button @click="aumentar(item)" class="w-7 h-7 text-lg leading-none hover:text-italia-verde">+</button>
+                </div>
+              </div>
+              <p class="font-bold whitespace-nowrap" x-text="'R$ ' + (item.preco * item.qtd).toFixed(2).replace('.', ',')"></p>
+            </li>
+          </template>
+        </ul>
+      </div>
+      <div class="border-t border-ink/10 px-6 py-5 bg-cream-deep" x-data="carrinhoLista()">
+        <div class="flex justify-between font-display text-xl font-bold mb-1">
+          <span>Total</span><span x-text="'R$ ' + total().toFixed(2).replace('.', ',')"></span>
+        </div>
+        <p class="text-xs text-ink-soft mb-4">Pagamento <b>somente via PIX</b> — artesanal não paga taxa de app. Fornada: <b>{{ proxima_fornada }}</b>.</p>
+        <a href="/checkout" @click="$store.cart.fechar()"
+           class="block text-center bg-italia-verde text-cream font-semibold py-3.5 rounded-full hover:bg-italia-verdeesc transition-colors"
+           x-show="itens.length > 0">Finalizar pedido</a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== CONTEUDO ===== -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="bg-italia-verdeesc text-cream mt-24">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-14 grid gap-10 md:grid-cols-3">
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <img src="/static/img/logo-simbolo.svg" class="w-10 h-10 invert-0" alt="GIGI">
+          <span class="leading-none">
+            <span class="block font-display font-black text-2xl">GIGI</span>
+            <span class="block text-[10px] tracking-[0.35em] text-cream/70 mt-0.5">PÃES ARTESANAIS</span>
+          </span>
+        </div>
+        <p class="text-sm text-cream/70 max-w-xs">Feito à mão por Milton Carlos Ribeiro e Camila Uchimura. Forno ligado às 6h, amor em cada fornada.</p>
+      </div>
+      <div>
+        <h3 class="font-display text-lg font-bold mb-3">Só aceitamos PIX</h3>
+        <p class="text-sm text-cream/70">{{ cfg.aviso_pix }}</p>
+      </div>
+      <div>
+        <h3 class="font-display text-lg font-bold mb-3">Peça pelo WhatsApp</h3>
+        <p class="text-sm text-cream/70">Pedidos até {{ cfg.hora_corte }}h entram na fornada de {{ proxima_fornada }}.<br>📍 Retirada: {{ cfg.endereco_retirada }}</p>
+        <a href="https://wa.me/{{ cfg.whatsapp }}" target="_blank"
+           class="inline-block mt-3 bg-italia-terracota hover:bg-[#9c3826] transition-colors text-white font-semibold px-5 py-2.5 rounded-full text-sm">Chamar no WhatsApp</a>
+        {% if cfg.email_contato %}<p class="text-sm text-cream/70 mt-3">✉️ {{ cfg.email_contato }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="border-t border-cream/10 py-4 text-center text-xs text-cream/50">
+      © {{ agora.year }} GIGI Pães Artesanais · Feito com fermentação natural e carinho
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

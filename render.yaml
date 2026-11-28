@@ -1,0 +1,28 @@
+# Deploy no Render (gratis) — ajuste as variaveis de ambiente no painel do Render.
+# Banco persistente: configure TURSO_DATABASE_URL e TURSO_AUTH_TOKEN nas env vars
+# (Turso tem plano free) e descomente a linha do libsql no requirements.txt.
+services:
+  - type: web
+    name: gigi-paes-artesanais
+    runtime: python
+    plan: free
+    rootDir: gigi_app
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PIX_CHAVE
+        sync: false
+      - key: PIX_NOME
+        value: GIGI paes artesanais
+      - key: PIX_CIDADE
+        value: Sao Paulo
+      - key: WHATSAPP_NUMERO
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

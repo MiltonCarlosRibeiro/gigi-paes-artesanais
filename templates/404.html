@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Pedido não encontrado — GIGI{% endblock %}
+{% block content %}
+<section class="pt-40 pb-24 text-center px-5">
+  <img src="/static/img/logo-simbolo.svg" class="w-20 h-20 mx-auto mb-6 opacity-60">
+  <h1 class="font-display font-black text-5xl mb-4">Pedido não encontrado</h1>
+  <p class="text-ink-soft mb-8">Não achamos o pedido <b>{{ codigo }}</b>. Confira o código ou fale com a gente no WhatsApp.</p>
+  <a href="/" class="bg-italia-verde text-cream font-bold px-8 py-3.5 rounded-full hover:bg-italia-verdeesc transition-colors">Voltar ao cardápio</a>
+</section>
+{% endblock %}

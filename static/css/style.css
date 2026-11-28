@@ -1,0 +1,21 @@
+/* GIGI — ajustes finos sobre o Tailwind */
+
+[x-cloak] { display: none !important; }
+
+::selection { background: #B4432F; color: #FAF6EF; }
+
+html { scroll-behavior: smooth; }
+
+/* scrollbar discreta */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #F3ECDF; }
+::-webkit-scrollbar-thumb { background: #234E36; border-radius: 8px; border: 2px solid #F3ECDF; }
+
+/* tipografia da historia */
+.prose-story p { text-align: justify; }
+
+/* animacao do selo do hero */
+@keyframes flutuar { 0%,100% { transform: translateY(0) rotate(-3deg);} 50% { transform: translateY(-8px) rotate(-3deg);} }
+
+/* botao pix pulsante sutil */
+@keyframes pulso { 0%,100% { box-shadow: 0 0 0 0 rgba(35,78,54,.35);} 50% { box-shadow: 0 0 0 12px rgba(35,78,54,0);} }
