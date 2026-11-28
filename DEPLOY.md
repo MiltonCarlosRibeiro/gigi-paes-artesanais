@@ -13,13 +13,13 @@ ficar num banco externo. O Turso é um SQLite serverless com plano free (1 GB).
 2. No painel, clique em **+ Create Database**:
    - Name: `gigi`
    - Group: default
-3. Depois de criar, clique no banco → aba **Connect** → copie a **URL** (formato: `libsql://gigi-milton.turso.io` — banco `gigi`, org `milton`).
+3. Depois de criar, clique no banco → aba **Connect** → copie a **URL** (formato: `libsql://gigi-milton.aws-sa-east-1.turso.io` — banco `gigi`, org `milton`).
 4. Vá na aba **Tokens** do banco (ou `turso db tokens create gigi` no CLI) → gere um token → copie.
 5. Guarde esses 2 valores — você vai colar no Render no passo 3.
 6. **Teste local antes de subir** (o token fica só no seu `.env`, que é gitignored):
    ```bash
    cd gigi_app
-   # edite o .env e coloque TURSO_DATABASE_URL=libsql://gigi-milton.turso.io e TURSO_AUTH_TOKEN=...
+   # edite o .env e coloque TURSO_DATABASE_URL=libsql://gigi-milton.aws-sa-east-1.turso.io e TURSO_AUTH_TOKEN=...
    .venv\Scripts\python.exe scripts/testar_turso.py
    ```
    Se imprimir "✅ Conectado! Produtos no banco: 8", está tudo certo.

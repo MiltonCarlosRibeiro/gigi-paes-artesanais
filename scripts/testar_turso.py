@@ -29,7 +29,7 @@ import db  # noqa: E402
 if not db._usar_turso():
     print("❌ TURSO_DATABASE_URL nao encontrada no .env")
     print("   Edite o .env e coloque:")
-    print("   TURSO_DATABASE_URL=libsql://gigi-milton.turso.io")
+    print("   TURSO_DATABASE_URL=libsql://gigi-milton.aws-sa-east-1.turso.io")
     print("   TURSO_AUTH_TOKEN=<token que voce gerou no painel do Turso>")
     sys.exit(1)
 
