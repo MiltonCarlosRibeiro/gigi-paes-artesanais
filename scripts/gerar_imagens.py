@@ -96,9 +96,8 @@ def wrap(d: ImageDraw.ImageDraw, texto: str, fonte_, largura_max: int):
     return linhas
 
 
-def card_produto(slug: str, nome: str, tag: str = "") -> None:
-    """Card do produto: SOMENTE nome + logo + tag (preco/peso ficam no texto do site,
-    assim nunca ficam desatualizados na imagem)."""
+def card_produto(slug: str, nome: str, preco: float = 0.0, peso: str = "", tag: str = "") -> None:
+    """Card do produto: nome + preco/peso ABAIXO (lidos do banco na geracao) + logo + tag."""
     W, H = 1200, 900
     img = gradiente(W, H, CREAM, CREAM_DEEP)
     d = ImageDraw.Draw(img)
@@ -106,13 +105,17 @@ def card_produto(slug: str, nome: str, tag: str = "") -> None:
     d.ellipse([W // 2 - 260, 90, W // 2 + 260, 610], outline=OURO, width=6)
     # trigo no centro do circulo
     desenhar_trigo(img, W // 2, 300, 3.2, VERDE)
-    # nome (sem preco/peso na imagem!)
+    # nome
     f_nome = fonte(64)
     linhas = wrap(d, nome, f_nome, W - 160)
-    y = 660
+    y = 640
     for ln in linhas:
         texto_centralizado(d, W, y, ln, f_nome, INK)
         y += 74
+    # preco + peso abaixo do nome (valor lido do banco na hora)
+    f_preco = fonte(46, serif=False)
+    preco_txt = f"R$ {preco:.2f}".replace(".", ",") + (f"  ·  {peso}" if peso else "")
+    texto_centralizado(d, W, y + 4, preco_txt, f_preco, TERRACOTA)
     # tag
     if tag:
         f_tag = fonte(30, serif=False)
@@ -159,7 +162,7 @@ def main() -> None:
     import db
     db.init_db(seed=True)
     for p in db.listar_produtos(ativos_apenas=False):
-        card_produto(p["slug"], p["nome"], p.get("tag", ""))
+        card_produto(p["slug"], p["nome"], p["preco"], p.get("peso", ""), p.get("tag", ""))
         print("ok", p["slug"])
     hero()
     historia_img()
