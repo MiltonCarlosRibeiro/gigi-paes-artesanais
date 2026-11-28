@@ -5,3 +5,4 @@ __pycache__/
 .venv/
 venv/
 automacao/out/
+render-env.txt
