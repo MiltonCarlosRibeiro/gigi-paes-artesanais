@@ -34,10 +34,10 @@ O plano grátis do Render apaga o disco a cada restart, então usamos o **Turso*
    - Root Directory: `gigi_app`
    - Build Command: `pip install -r requirements.txt`
    - Start Command: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-   - Environment (variáveis de ambiente): cole as do seu `.env` (`PIX_CHAVE`, `PIX_NOME`, `PIX_CIDADE`, `WHATSAPP_NUMERO`, `ADMIN_SENHA`, `SITE_URL=https://seu-app.onrender.com`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`)
+   - Environment (variáveis de ambiente): cole as do seu `.env` (`PIX_CHAVE`, `PIX_NOME`, `PIX_CIDADE`, `WHATSAPP_NUMERO`, `ADMIN_SENHA`, `SITE_URL=https://gigi-paes-artesanais.onrender.com`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`)
    - Plano **Free**.
 4. **Ative o libsql** no `requirements.txt` (remova o `#` da linha `libsql-experimental`) e faça redeploy.
-5. Acesse `https://seu-app.onrender.com` — pronto. Admin em `/admin`.
+5. Acesse `https://gigi-paes-artesanais.onrender.com` — pronto. Admin em `/admin`.
 
 > Alternativa ainda mais simples (disco persistente grátis): **PythonAnywhere** (plano free, 1 app web) — basta subir a pasta `gigi_app`, criar o web app com FastAPI/WSGI apontando para `app:app` e usar só o SQLite local (sem Turso).
 
