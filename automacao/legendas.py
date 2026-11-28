@@ -18,7 +18,7 @@ LEGENDAS = [
 ]
 
 HASHTAGS = """
-#paoartesanal #fermentacaonatural #padariaartesanal #paodeverdade #levain #fornada #paode6h #artesanal #semtaxa #pix #gigipaesartesanais #paoquente #comidadeverdade #bakery #homemadebread
+#paoartesanal #padariaartesanal #paodeverdade #fornada #paodes6h #feitoamao #artesanal #semtaxa #pix #gigipaesartesanais #cascacrocante #comidadeverdade #bakery #homemadebread
 """
 
 
