@@ -321,7 +321,7 @@ def deck_plataforma(logo_quad, logo_h):
          "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
 
     slide_fluxo(prs, TEMA, total, 2, "O fluxo do seu cliente",
-                "Do primeiro clique até o pão quentinho na mão dele",
+                "Do primeiro clique até o pão na porta dele",
                 [("Vitrine", "Cliente vê os pães, preços e estoque real do freezer no site"),
                  ("Carrinho", "Escolhe os pães e cantidades no navegador (fica salvo no celular dele)"),
                  ("Checkout", "Informa nome, WhatsApp e endereço (entrega ou retirada)"),
