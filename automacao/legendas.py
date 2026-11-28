@@ -4,7 +4,7 @@ O script escolhe uma por dia, rotacionando. Edite à vontade!
 Variáveis: {nome} {preco} {peso} {link}
 """
 
-LINK = "gigipaesartesanais.vercel.app"  # troque pela URL real depois do deploy
+LINK = "gigi-paes-artesanais.onrender.com"  # URL real do site no Render
 
 LEGENDAS = [
     "Fornada das 6h saindo agora 🍞 {nome} a R$ {preco} ({peso}). Peça até 22h pelo link na bio — só aceitamos PIX, porque artesanal de verdade não paga taxa de app. {link}",
