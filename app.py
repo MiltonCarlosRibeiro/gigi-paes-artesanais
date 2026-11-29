@@ -436,6 +436,16 @@ def admin_pedidos(request: Request):
     return templates.TemplateResponse("admin/pedidos.html", ctx)
 
 
+@app.get("/admin/pedido/{codigo}/status")
+def admin_status_get(request: Request, codigo: str, status: str = ""):
+    """Fallback: se algum navegador/proxy transformar o POST em GET, aplica o status mesmo assim."""
+    if admin_logado(request) and status in ("aguardando_pagamento", "pago", "em_producao",
+                                             "saiu_para_entrega", "entregue", "cancelado"):
+        admin_muda_status(request, codigo, status)
+        return RedirectResponse("/admin/pedidos")
+    return RedirectResponse("/admin/pedidos")
+
+
 @app.post("/admin/pedido/{codigo}/status")
 def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
     if not admin_logado(request):
@@ -732,7 +742,9 @@ def health():
     return {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")}
 
 
-# ---------- pagina de erro amigavel (nada de tela branca) ----------
+# ---------- pagina de erro amigavel (nada de tela branca / JSON cru) ----------
+from fastapi import HTTPException
+
 @app.exception_handler(500)
 async def erro_500(request: Request, exc: Exception):
     return HTMLResponse(
@@ -742,6 +754,14 @@ async def erro_500(request: Request, exc: Exception):
         "<p>Recarregue a página. Se persistir, chame no WhatsApp.</p>"
         f"<p style='color:#999;font-size:.8rem'>{type(exc).__name__}</p></div></body></html>",
         status_code=500)
+
+
+@app.exception_handler(HTTPException)
+async def http_exc(request: Request, exc: HTTPException):
+    # 405 (metodo errado) em área admin vira redirect; resto devolve JSON normal
+    if exc.status_code == 405 and request.url.path.startswith("/admin"):
+        return RedirectResponse("/admin/pedidos" if admin_logado(request) else "/admin")
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
 
 if __name__ == "__main__":
