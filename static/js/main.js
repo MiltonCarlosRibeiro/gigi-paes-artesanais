@@ -43,8 +43,10 @@ document.addEventListener('alpine:init', () => {
 
   // página de checkout
   Alpine.data('checkoutPage', () => ({
-    form: { nome: '', whatsapp: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0 },
+    form: { nome: '', whatsapp: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0, data_entrega: '', horario_entrega: '' },
     cidades: [],
+    bloqueios: [],
+    get minData() { const d = new Date(Date.now() + 86400000); return d.toISOString().slice(0, 10); },
     erro: '',
     enviando: false,
     modalEntrega: false,
@@ -90,6 +92,7 @@ document.addEventListener('alpine:init', () => {
     },
     init() {
       fetch('/api/cidades').then(r => r.json()).then(d => { this.cidades = d.cidades || []; }).catch(() => {});
+      fetch('/api/bloqueios').then(r => r.json()).then(d => { this.bloqueios = d.bloqueios || []; }).catch(() => {});
     },
     escolherTipo(t) {
       this.form.tipo = t;
@@ -128,6 +131,14 @@ document.addEventListener('alpine:init', () => {
       if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
       if (this.form.tipo === 'entrega' && (!this.form.cidade || !this.form.endereco || !this.form.numero)) {
         this.erro = 'Para entrega, preencha cidade, rua e número.';
+        return;
+      }
+      if (this.form.data_entrega && this.bloqueios.includes(this.form.data_entrega)) {
+        this.erro = 'Não atendemos nessa data. Escolha outra data no calendário.';
+        return;
+      }
+      if (this.form.data_entrega && this.form.data_entrega < this.minData) {
+        this.erro = 'Escolha uma data a partir de amanhã.';
         return;
       }
       this.enviando = true;

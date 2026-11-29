@@ -112,6 +112,27 @@
           </div>
         </div>
 
+        <div class="grid sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm font-bold mb-1.5">{{ 'Data da entrega' if True else '' }}<span x-text="form.tipo==='entrega' ? 'Data da entrega' : 'Data da retirada'"></span></label>
+            <input x-model="form.data_entrega" type="date" :min="minData"
+                   class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
+            <p class="text-xs text-ink-soft mt-1" x-show="bloqueios.length">🚫 Dias sem atendimento: <span x-text="bloqueios.join(', ')"></span></p>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1.5">Melhor horário</label>
+            <select x-model="form.horario_entrega"
+                    class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
+              <option value="">Qualquer horário</option>
+              <option value="6h–8h">6h – 8h</option>
+              <option value="8h–10h">8h – 10h</option>
+              <option value="10h–12h">10h – 12h</option>
+              <option value="12h–14h">12h – 14h</option>
+              <option value="14h–18h">14h – 18h</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label class="block text-sm font-bold mb-1.5">Observações</label>
           <textarea x-model="form.observacao" rows="2" placeholder="Ex: pão bem dourado, interfone 42..."

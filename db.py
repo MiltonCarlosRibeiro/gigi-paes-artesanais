@@ -53,9 +53,22 @@ CREATE TABLE IF NOT EXISTS pedidos (
     itens TEXT NOT NULL,                        -- JSON [{slug,nome,preco,qtd}]
     total REAL NOT NULL,                        -- subtotal dos itens
     frete REAL NOT NULL DEFAULT 0,
+    data_entrega TEXT NOT NULL DEFAULT '',       -- YYYY-MM-DD escolhida pelo cliente
+    horario_entrega TEXT NOT NULL DEFAULT '',    -- faixa de horario preferida
     status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
     pago_em TEXT,
     criado_em TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bloqueios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    data TEXT UNIQUE NOT NULL                  -- YYYY-MM-DD que a loja NAO atende entrega
+);
+CREATE TABLE IF NOT EXISTS whatsapp_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_codigo TEXT NOT NULL,
+    status TEXT NOT NULL,
+    canal TEXT NOT NULL,                        -- 'api' (enviado de verdade) ou 'link' (wa.me gerado)
+    enviado_em TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS config (
     chave TEXT PRIMARY KEY,
@@ -112,6 +125,8 @@ def _migrar(conn) -> None:
             ("numero", "TEXT NOT NULL DEFAULT ''"),
             ("complemento", "TEXT NOT NULL DEFAULT ''"),
             ("frete", "REAL NOT NULL DEFAULT 0"),
+            ("data_entrega", "TEXT NOT NULL DEFAULT ''"),
+            ("horario_entrega", "TEXT NOT NULL DEFAULT ''"),
         ],
     }
     for tabela, cols in colunas.items():
@@ -252,12 +267,14 @@ def novo_codigo_pedido() -> str:
 def criar_pedido(dados: dict) -> dict:
     codigo = novo_codigo_pedido()
     execute(
-        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,cidade,endereco,numero,complemento,bairro,observacao,itens,total,frete,criado_em)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,cidade,endereco,numero,complemento,bairro,observacao,itens,total,frete,data_entrega,horario_entrega,criado_em)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (codigo, dados["nome"], dados["whatsapp"], dados["tipo"], dados.get("cidade", ""),
          dados.get("endereco", ""), dados.get("numero", ""), dados.get("complemento", ""),
          dados.get("bairro", ""), dados.get("observacao", ""), dados["itens_json"],
-         dados["total"], float(dados.get("frete", 0) or 0), time.strftime("%Y-%m-%d %H:%M:%S")),
+         dados["total"], float(dados.get("frete", 0) or 0),
+         dados.get("data_entrega", ""), dados.get("horario_entrega", ""),
+         time.strftime("%Y-%m-%d %H:%M:%S")),
     )
     return buscar_pedido(codigo)
 
@@ -307,6 +324,37 @@ def remover_cidade(cid: int) -> None:
 
 def total_com_frete(pedido: dict) -> float:
     return round(float(pedido.get("total", 0)) + float(pedido.get("frete", 0) or 0), 2)
+
+
+# ---------- bloqueios de data (calendario de entregas) ----------
+
+def listar_bloqueios():
+    return [r["data"] for r in query("SELECT data FROM bloqueios ORDER BY data")]
+
+
+def adicionar_bloqueio(data: str) -> None:
+    if data:
+        execute("INSERT OR IGNORE INTO bloqueios (data) VALUES (?)", (data,))
+
+
+def remover_bloqueio(data: str) -> None:
+    execute("DELETE FROM bloqueios WHERE data = ?", (data,))
+
+
+def data_bloqueada(data: str) -> bool:
+    return bool(query("SELECT 1 FROM bloqueios WHERE data = ?", (data,), um=True))
+
+
+# ---------- log de avisos WhatsApp ----------
+
+def registrar_aviso(pedido_codigo: str, status: str, canal: str) -> None:
+    execute("INSERT INTO whatsapp_log (pedido_codigo,status,canal,enviado_em) VALUES (?,?,?,?)",
+            (pedido_codigo, status, canal, time.strftime("%Y-%m-%d %H:%M:%S")))
+
+
+def listar_avisos(limit: int = 100):
+    return [dict(r) for r in query(
+        "SELECT * FROM whatsapp_log ORDER BY id DESC LIMIT ?", (limit,))]
 
 
 # ---------- config ----------

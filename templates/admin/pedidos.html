@@ -16,6 +16,7 @@
       </div>
       <div class="flex gap-3 text-sm">
         <a href="/admin/produtos" class="hover:underline">Produtos</a>
+        <a href="/admin/caixa" class="hover:underline">📒 Livro Caixa</a>
         <a href="/" target="_blank" class="hover:underline">Ver site</a>
         <a href="/admin/logout" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-semibold">Sair</a>
       </div>
@@ -48,6 +49,7 @@
               <p><b>WhatsApp:</b> <a class="text-green-700 underline" href="https://wa.me/{{ p.whatsapp }}" target="_blank">{{ p.whatsapp }}</a></p>
               <p><b>Tipo:</b> {{ p.tipo }}{% if p.tipo == 'entrega' and p.frete %} · <b>frete:</b> R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }}{% endif %}</p>
               {% if p.endereco %}<p><b>Endereço:</b> {{ p.endereco_completo }}</p>{% endif %}
+              {% if p.data_entrega %}<p>📅 <b>Data:</b> {{ p.data_entrega }}{% if p.horario_entrega %} · <b>Horário:</b> {{ p.horario_entrega }}{% endif %}</p>{% endif %}
               {% if p.observacao %}<p><b>Obs:</b> {{ p.observacao }}</p>{% endif %}
               <p class="mt-2"><a href="{{ p.wa_aviso }}" target="_blank" class="inline-block bg-[#25D366] hover:bg-[#1fb857] text-white text-xs font-bold px-4 py-2 rounded-full">💬 Avisar cliente no WhatsApp (status + endereço)</a></p>
               <ul class="mt-2 space-y-1">
@@ -93,6 +95,33 @@
           {% endfor %}
         </div>
         <p class="text-xs text-ink-soft mt-3">O cliente escolhe a cidade no checkout (lista suspensa) antes de informar o endereço.</p>
+      </div>
+    </section>
+
+    <!-- CALENDARIO: dias que NAO atende entrega -->
+    <section id="calendario">
+      <h2 class="fd font-black text-3xl mb-5">Calendário — dias sem entrega</h2>
+      <div class="bg-white rounded-2xl p-6 shadow-sm">
+        <form method="post" action="/admin/bloqueios/adicionar" class="flex gap-3 mb-5">
+          <input name="data" required type="date"
+                 class="flex-1 rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
+          <button class="bg-[#B4432F] text-white font-bold px-5 py-2.5 rounded-xl hover:bg-[#9c3826] text-sm">🚫 Bloquear dia</button>
+        </form>
+        {% if bloqueios %}
+        <div class="flex flex-wrap gap-2">
+          {% for b in bloqueios %}
+          <span class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-full bg-red-100 text-red-800">
+            {{ b }}
+            <form method="post" action="/admin/bloqueios/{{ b }}/remover" onsubmit="return confirm('Voltar a atender nesta data?');">
+              <button title="Desbloquear" class="text-green-700 hover:text-green-900 font-black">✓</button>
+            </form>
+          </span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-ink-soft">Nenhum dia bloqueado — o cliente pode escolher qualquer data a partir de amanhã.</p>
+        {% endif %}
+        <p class="text-xs text-ink-soft mt-3">Dias bloqueados ficam indisponíveis no calendrier do cliente no checkout (entrega/retirada).</p>
       </div>
     </section>
 

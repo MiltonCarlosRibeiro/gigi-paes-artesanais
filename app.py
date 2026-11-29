@@ -200,6 +200,12 @@ def api_cidades():
     return {"cidades": [c["nome"] for c in db.listar_cidades(ativas_apenas=True)]}
 
 
+@app.get("/api/bloqueios")
+def api_bloqueios():
+    """Datas (YYYY-MM-DD) que a loja NAO atende — o front desabilita no calendario."""
+    return {"bloqueios": db.listar_bloqueios()}
+
+
 @app.get("/api/cep/{cep}")
 def api_cep(cep: str):
     """Consulta ViaCEP (somente Brasil). Retorna logradouro/bairro/cidade/uf ou erro."""
@@ -236,6 +242,8 @@ async def api_pedido(request: Request):
     bairro = (body.get("bairro") or "").strip()
     observacao = (body.get("observacao") or "").strip()
     frete = round(max(0.0, float(body.get("frete") or 0)), 2)
+    data_entrega = (body.get("data_entrega") or "").strip()
+    horario_entrega = (body.get("horario_entrega") or "").strip()
     itens = body.get("itens") or []
 
     if not nome or len(whatsapp) < 10:
@@ -247,6 +255,17 @@ async def api_pedido(request: Request):
             return JSONResponse({"erro": "Selecione a cidade para entrega."}, status_code=400)
         if not endereco or not numero:
             return JSONResponse({"erro": "Informe rua e número para entrega."}, status_code=400)
+    # data de entrega/retirada: opcional, mas se vier precisa ser valida e disponivel
+    if data_entrega:
+        try:
+            from datetime import date as _date
+            d = _date.fromisoformat(data_entrega)
+            if d < _date.today():
+                return JSONResponse({"erro": "Escolha uma data de entrega a partir de hoje."}, status_code=400)
+        except ValueError:
+            return JSONResponse({"erro": "Data de entrega inválida."}, status_code=400)
+        if db.data_bloqueada(data_entrega):
+            return JSONResponse({"erro": "Não atendemos nessa data. Escolha outra data no calendário."}, status_code=409)
 
     detalhes, total = [], 0.0
     for item in itens:
@@ -275,6 +294,7 @@ async def api_pedido(request: Request):
         "endereco": endereco, "numero": numero, "complemento": complemento,
         "bairro": bairro, "observacao": observacao,
         "itens_json": json.dumps(detalhes, ensure_ascii=False), "total": total, "frete": frete,
+        "data_entrega": data_entrega, "horario_entrega": horario_entrega,
     })
     codigo = pedido["codigo"]
     # baixa do estoque do freezer
@@ -410,6 +430,7 @@ def admin_pedidos(request: Request):
     produtos = db.listar_produtos(ativos_apenas=False)
     ctx = context_base(request)
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
+                "bloqueios": db.listar_bloqueios(),
                 "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
@@ -421,33 +442,43 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
         return RedirectResponse("/admin")
     db.mudar_status(codigo.upper(), status)
     pedido = db.buscar_pedido(codigo.upper())
-    # Aviso ao cliente no WhatsApp cadastrado: se houver API oficial configurada, envia de verdade;
+    # Aviso ao cliente no WhatsApp cadastrado, em TODOS os status (inclui cancelado):
+    # se houver API oficial configurada (WHATSAPP_API_TOKEN + WHATSAPP_PHONE_ID), envia de verdade;
     # senao, gera o link wa.me pronto (com status + endereco) para o admin abrir e enviar.
     if pedido:
-        _tentar_enviar_whatsapp_api(pedido, status)
+        enviado = _tentar_enviar_whatsapp_api(pedido, status)
+        db.registrar_aviso(pedido["codigo"], status, "api" if enviado else "link")
     return RedirectResponse("/admin/pedidos#" + codigo.upper())
 
 
-def _tentar_enviar_whatsapp_api(pedido: dict, status: str) -> None:
+def _tentar_enviar_whatsapp_api(pedido: dict, status: str) -> bool:
     """Envio automatico via WhatsApp Cloud API, se configurado (WHATSAPP_API_TOKEN + WHATSAPP_PHONE_ID).
-    Sem configuracao, o admin usa o link wa.me exibido na listagem (wa_aviso)."""
+    Sem configuracao, retorna False e o admin usa o link wa.me exibido na listagem (wa_aviso)."""
     token = os.getenv("WHATSAPP_API_TOKEN", "").strip()
     phone_id = os.getenv("WHATSAPP_PHONE_ID", "").strip()
     if not token or not phone_id:
-        return
+        return False
     try:
-        import httpx
+        import urllib.request as _urlreq
         texto = mensagem_status_cliente(pedido, status)
-        resp = httpx.post(
+        corpo = json.dumps({
+            "messaging_product": "whatsapp",
+            "to": so_digitos(pedido["whatsapp"]),
+            "type": "text",
+            "text": {"body": texto},
+        }).encode()
+        req = _urlreq.Request(
             f"https://graph.facebook.com/v20.0/{phone_id}/messages",
-            headers={"Authorization": f"Bearer {token}"},
-            json={"messaging_product": "whatsapp", "to": so_digitos(pedido["whatsapp"]),
-                  "type": "text", "text": {"body": texto}},
-            timeout=15,
+            data=corpo,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         )
-        print(f"[whatsapp-api] pedido {pedido['codigo']} -> {resp.status_code}")
+        with _urlreq.urlopen(req, timeout=15) as resp:
+            ok = 200 <= resp.status < 300
+        print(f"[whatsapp-api] pedido {pedido['codigo']} status={status} -> {resp.status}")
+        return ok
     except Exception as e:
         print(f"[whatsapp-api] erro ignorado: {e}")
+        return False
 
 
 # ---------- admin: cidades atendidas ----------
@@ -465,6 +496,130 @@ def admin_cidade_remover(request: Request, cid: int):
         return RedirectResponse("/admin")
     db.remover_cidade(cid)
     return RedirectResponse("/admin/pedidos#cidades")
+
+
+# ---------- admin: calendario de bloqueios (dias sem entrega) ----------
+@app.post("/admin/bloqueios/adicionar")
+def admin_bloqueio_adicionar(request: Request, data: str = Form(...)):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.adicionar_bloqueio(data.strip())
+    return RedirectResponse("/admin/pedidos#calendario")
+
+
+@app.post("/admin/bloqueios/{data}/remover")
+def admin_bloqueio_remover(request: Request, data: str):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.remover_bloqueio(data)
+    return RedirectResponse("/admin/pedidos#calendario")
+
+
+# ---------- admin: livro caixa ----------
+@app.get("/admin/caixa", response_class=HTMLResponse)
+def admin_caixa(request: Request, mes: str = "", ano: str = ""):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    pedidos = db.listar_pedidos(limit=2000)
+    for p in pedidos:
+        p["itens_lista"] = json.loads(p["itens"])
+        p["total_pago"] = db.total_com_frete(p)
+        p["produtos_txt"] = "; ".join(f"{i['qtd']}× {i['nome']}" for i in p["itens_lista"])
+    # meses/anos disponiveis para o filtro
+    meses_anos = sorted({(p["criado_em"][:7]) for p in pedidos}, reverse=True)
+    if mes and ano:
+        prefix = f"{ano}-{mes}"
+        pedidos = [p for p in pedidos if p["criado_em"].startswith(prefix)]
+    ctx = context_base(request)
+    ctx.update({"pedidos": pedidos, "meses_anos": meses_anos, "mes": mes, "ano": ano,
+                "avisos": db.listar_avisos(limit=20)})
+    return templates.TemplateResponse("admin/caixa.html", ctx)
+
+
+@app.get("/admin/caixa/exportar")
+def admin_caixa_exportar(request: Request, mes: str = "", ano: str = ""):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    pedidos = db.listar_pedidos(limit=5000)
+    if mes and ano:
+        pedidos = [p for p in pedidos if p["criado_em"].startswith(f"{ano}-{mes}")]
+    pedidos = list(reversed(pedidos))  # cronologico
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Livro Caixa"
+    verde = "FF234E36"; ouro = "FFC9A227"; creme = "FFFAF6EF"
+    borda = Border(*[Side(style="thin", color="FFD8CFC0")] * 4)
+
+    ws.merge_cells("A1:J1")
+    c = ws["A1"]; c.value = "🥖 GIGI Pães Artesanais — Livro Caixa"
+    c.font = Font(name="Fraunces", size=16, bold=True, color="FFFFFFFF")
+    c.fill = PatternFill("solid", fgColor=verde)
+    c.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 28
+    if mes and ano:
+        ws.merge_cells("A2:J2")
+        c = ws["A2"]; c.value = f"Período: {mes}/{ano}"
+        c.font = Font(bold=True, color=verde); c.fill = PatternFill("solid", fgColor=creme)
+        c.alignment = Alignment(horizontal="center")
+        header_row = 3
+    else:
+        header_row = 2
+
+    colunas = ["Data", "Mês/Ano", "Código", "Cliente", "Contato (WhatsApp)", "Produtos",
+               "Tipo", "Frete (R$)", "Total (R$)", "Status"]
+    for j, nome in enumerate(colunas, 1):
+        c = ws.cell(row=header_row, column=j, value=nome)
+        c.font = Font(bold=True, color="FFFFFFFF")
+        c.fill = PatternFill("solid", fgColor=ouro)
+        c.alignment = Alignment(horizontal="center")
+        c.border = borda
+
+    r = header_row + 1
+    for p in pedidos:
+        itens = json.loads(p["itens"])
+        produtos_txt = "; ".join(f"{i['qtd']}× {i['nome']}" for i in itens)
+        tipo = "Entrega (frete)" if p["tipo"] == "entrega" else "Retirada (local)"
+        linha = [p["criado_em"], p["criado_em"][:7], p["codigo"], p["nome"],
+                 mascara_whatsapp(p["whatsapp"]), produtos_txt, tipo,
+                 float(p.get("frete", 0) or 0), db.total_com_frete(p),
+                 p["status"].replace("_", " ")]
+        for j, v in enumerate(linha, 1):
+            c = ws.cell(row=r, column=j, value=v)
+            c.border = borda
+            if j in (8, 9):
+                c.number_format = 'R$ #,##0.00'
+            if r % 2 == 0:
+                c.fill = PatternFill("solid", fgColor=creme)
+        r += 1
+
+    # totalizador
+    if pedidos:
+        c = ws.cell(row=r, column=8, value="TOTAL:")
+        c.font = Font(bold=True); c.alignment = Alignment(horizontal="right")
+        c = ws.cell(row=r, column=9, value=round(sum(db.total_com_frete(p) for p in pedidos), 2))
+        c.font = Font(bold=True); c.number_format = 'R$ #,##0.00'
+        c.fill = PatternFill("solid", fgColor=ouro)
+
+    larguras = [19, 9, 12, 22, 20, 46, 16, 12, 12, 22]
+    for j, l in enumerate(larguras, 1):
+        ws.column_dimensions[get_column_letter(j)].width = l
+    ws.freeze_panes = ws.cell(row=header_row + 1, column=1)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    nome_arq = f"livro_caixa_gigi_{ano or 'todos'}-{mes or 'todos'}.xlsx"
+    return Response(
+        content=buf.read(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nome_arq}"'},
+    )
 
 
 @app.post("/admin/produto/{slug}/estoque")
