@@ -199,6 +199,29 @@ def api_cidades():
     return {"cidades": [c["nome"] for c in db.listar_cidades(ativas_apenas=True)]}
 
 
+@app.get("/api/cep/{cep}")
+def api_cep(cep: str):
+    """Consulta ViaCEP (somente Brasil). Retorna logradouro/bairro/cidade/uf ou erro."""
+    import urllib.request
+    d = so_digitos(cep)
+    if len(d) != 8:
+        return JSONResponse({"erro": "CEP inválido."}, status_code=400)
+    try:
+        with urllib.request.urlopen(f"https://viacep.com.br/ws/{d}/json/", timeout=8) as resp:
+            dados = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return JSONResponse({"erro": "Não foi possível consultar o CEP agora. Preencha manualmente."}, status_code=502)
+    if dados.get("erro"):
+        return JSONResponse({"erro": "CEP não encontrado."}, status_code=404)
+    return {
+        "cep": dados.get("cep", ""),
+        "logradouro": dados.get("logradouro", ""),
+        "bairro": dados.get("bairro", ""),
+        "cidade": dados.get("localidade", ""),
+        "uf": dados.get("uf", ""),
+    }
+
+
 @app.post("/api/pedido")
 async def api_pedido(request: Request):
     body = await request.json()

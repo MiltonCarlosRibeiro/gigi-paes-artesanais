@@ -19,13 +19,9 @@ DB_PATH = BASE_DIR / "data" / "gigi.db"
 _lock = threading.Lock()
 
 CIDADES_PADRAO = [
-    "Santa Bárbara d'Oeste",
     "Americana",
+    "Santa Bárbara d'Oeste",
     "Nova Odessa",
-    "Sumaré",
-    "Piracicaba",
-    "Campinas",
-    "Hortolândia",
 ]
 
 SCHEMA = """

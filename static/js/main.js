@@ -43,11 +43,13 @@ document.addEventListener('alpine:init', () => {
 
   // página de checkout
   Alpine.data('checkoutPage', () => ({
-    form: { nome: '', whatsapp: '', tipo: 'entrega', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0 },
+    form: { nome: '', whatsapp: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0 },
     cidades: [],
     erro: '',
     enviando: false,
     modalEntrega: false,
+    cepMsg: '',
+    cepOk: false,
     get itens() { return Alpine.store('cart').itens; },
     total() { return Alpine.store('cart').total(); },
     totalFinal() { return this.total() + (this.form.tipo === 'entrega' ? (parseFloat(this.form.frete) || 0) : 0); },
@@ -58,6 +60,32 @@ document.addEventListener('alpine:init', () => {
       if (d.length > 3) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3)}`;
       if (d.length > 2) return `(${d.slice(0,2)})${d.slice(2)}`;
       return d;
+    },
+    mascaraCep(v) {
+      let d = (v || '').replace(/\D/g, '').slice(0, 8);
+      return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
+    },
+    async buscarCep() {
+      const d = (this.form.cep || '').replace(/\D/g, '');
+      this.cepMsg = ''; this.cepOk = false;
+      if (d.length === 0) return;                 // CEP opcional: vazio nao faz nada
+      if (d.length < 8) return;
+      try {
+        const resp = await fetch('/api/cep/' + d);
+        const data = await resp.json();
+        if (!resp.ok) { this.cepMsg = data.erro || 'CEP não encontrado.'; return; }
+        if (data.logradouro) this.form.endereco = data.logradouro;
+        if (data.bairro) this.form.bairro = data.bairro;
+        // cidade: so preenche se atendemos; senao avisa
+        const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const achou = this.cidades.find(c => norm(c) === norm(data.cidade));
+        if (achou) { this.form.cidade = achou; }
+        else { this.cepMsg = `Ainda não entregamos em ${data.cidade}/${data.uf}. Selecione uma cidade da lista.`; this.cepOk = false; return; }
+        this.cepOk = true;
+        this.cepMsg = `Endereço encontrado: ${[data.logradouro, data.bairro, data.cidade + '/' + data.uf].filter(Boolean).join(', ')} — só falta o número 🙂`;
+      } catch (e) {
+        this.cepMsg = 'Não foi possível buscar o CEP. Preencha manualmente.';
+      }
     },
     init() {
       fetch('/api/cidades').then(r => r.json()).then(d => { this.cidades = d.cidades || []; }).catch(() => {});
