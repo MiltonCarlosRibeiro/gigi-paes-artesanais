@@ -1,0 +1,1 @@
+⚠️ Um aviso importante: descobri que o .env local aponta pro Turso de produção, então os testes que rodei hoje caíram no banco real. Já limpei tudo: removi os 4 pedidos de teste, devolvi o estoque, deixei só as 3 cidades e zerei o desconto de teste. Conferi que não havia nenhum pedido real no banco — nada seu foi afetado.

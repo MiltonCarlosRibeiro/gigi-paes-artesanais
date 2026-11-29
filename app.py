@@ -58,10 +58,11 @@ _signer = URLSafeSerializer(os.getenv("ADMIN_SENHA", "gigi123") + "|gigi")
 # ---------- helpers ----------
 def config_site() -> dict:
     return {
-        "pix_chave": os.getenv("PIX_CHAVE") or db.get_config("pix_chave", ""),
-        "pix_nome": os.getenv("PIX_NOME", "GIGI paes artesanais"),
-        "pix_cidade": os.getenv("PIX_CIDADE", "Sao Paulo"),
-        "whatsapp": os.getenv("WHATSAPP_NUMERO") or db.get_config("whatsapp", ""),
+        "pix_chave": db.get_config("pix_chave") or os.getenv("PIX_CHAVE", ""),
+        "pix_tipo": db.get_config("pix_tipo", "aleatoria"),
+        "pix_nome": db.get_config("pix_nome") or os.getenv("PIX_NOME", "GIGI paes artesanais"),
+        "pix_cidade": db.get_config("pix_cidade") or os.getenv("PIX_CIDADE", "Sao Paulo"),
+        "whatsapp": db.get_config("whatsapp") or os.getenv("WHATSAPP_NUMERO", ""),
         "site_url": os.getenv("SITE_URL", "http://localhost:8000").rstrip("/"),
         "aviso_pix": db.get_config("aviso_pix"),
         "endereco_retirada": db.get_config("endereco_retirada", "Rua Vitória Giubina Scomparin, 45 — Santa Bárbara d'Oeste/SP — CEP 13455-697"),
@@ -537,13 +538,31 @@ async def admin_produto_foto(request: Request, slug: str, foto: UploadFile = Fil
     return RedirectResponse(f"/admin/produtos#{slug}")
 
 
+def _limpar_chave_pix(tipo: str, valor: str) -> str:
+    """Guarda a chave limpa: cpf/cnpj/telefone -> so digitos; email/aleatoria -> texto."""
+    v = (valor or "").strip()
+    if tipo in ("cpf", "cnpj", "telefone"):
+        return so_digitos(v)
+    return v
+
+
 @app.post("/admin/config")
-def admin_config(request: Request, pix_chave: str = Form(""), whatsapp: str = Form("")):
+def admin_config(request: Request, pix_tipo: str = Form("aleatoria"), pix_chave: str = Form(""),
+                 pix_nome: str = Form(""), pix_cidade: str = Form(""), whatsapp: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    if pix_chave.strip():
-        db.set_config("pix_chave", pix_chave.strip())
-        os.environ["PIX_CHAVE"] = pix_chave.strip()
+    tipo = pix_tipo if pix_tipo in ("cpf", "cnpj", "email", "telefone", "aleatoria") else "aleatoria"
+    chave = _limpar_chave_pix(tipo, pix_chave)
+    if chave:
+        db.set_config("pix_chave", chave)
+        db.set_config("pix_tipo", tipo)
+        os.environ["PIX_CHAVE"] = chave
+    if pix_nome.strip():
+        db.set_config("pix_nome", pix_nome.strip())
+        os.environ["PIX_NOME"] = pix_nome.strip()
+    if pix_cidade.strip():
+        db.set_config("pix_cidade", pix_cidade.strip())
+        os.environ["PIX_CIDADE"] = pix_cidade.strip()
     if whatsapp.strip():
         db.set_config("whatsapp", so_digitos(whatsapp))
         os.environ["WHATSAPP_NUMERO"] = so_digitos(whatsapp)

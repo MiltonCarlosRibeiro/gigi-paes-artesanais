@@ -117,18 +117,85 @@
     <!-- CONFIG -->
     <section id="config">
       <h2 class="fd font-black text-3xl mb-5">Configurações (PIX e WhatsApp)</h2>
-      <form method="post" action="/admin/config" class="bg-white rounded-2xl p-6 shadow-sm grid sm:grid-cols-3 gap-4 items-end">
+      <form method="post" action="/admin/config" class="bg-white rounded-2xl p-6 shadow-sm space-y-5">
+
+        <!-- tipo da chave + chave -->
         <div>
-          <label class="block text-sm font-bold mb-1.5">Sua chave PIX</label>
-          <input name="pix_chave" value="{{ cfg.pix_chave }}" placeholder="CPF/CNPJ/e-mail/aleatória" class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+          <label class="block text-sm font-bold mb-1.5">Sua chave PIX — primeiro escolha o tipo:</label>
+          <div class="flex flex-wrap gap-2 mb-3 text-xs font-bold">
+            {% set tipos = [('cpf','CPF'),('cnpj','CNPJ'),('email','E-mail'),('telefone','Telefone'),('aleatoria','Chave aleatória')] %}
+            {% for t, label in tipos %}
+            <label class="cursor-pointer">
+              <input type="radio" name="pix_tipo" value="{{ t }}" class="peer sr-only" {% if cfg.pix_tipo == t %}checked{% endif %} onchange="aplicarMascaraChave()">
+              <span class="inline-block px-4 py-2 rounded-full border border-black/15 peer-checked:bg-[#234E36] peer-checked:text-white peer-checked:border-[#234E36] transition-colors">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <input id="pix_chave" name="pix_chave" value="{{ cfg.pix_chave }}" placeholder="Selecione o tipo acima"
+                 class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+          <p class="text-xs text-ink-soft mt-1">A máscara muda conforme o tipo escolhido (CPF, CNPJ, telefone ou e-mail).</p>
         </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold mb-1.5">Nome do beneficiário (aparece no comprovante PIX)</label>
+            <input name="pix_nome" value="{{ cfg.pix_nome }}" placeholder="Ex: Milton" maxlength="25"
+                   class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1.5">Cidade do beneficiário (PIX)</label>
+            <input name="pix_cidade" value="{{ cfg.pix_cidade }}" placeholder="Ex: Santa Barbara" maxlength="15"
+                   class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+          </div>
+        </div>
+
         <div>
-          <label class="block text-sm font-bold mb-1.5">WhatsApp (com DDI+DDD)</label>
-          <input name="whatsapp" value="{{ cfg.whatsapp }}" placeholder="5511999998888" class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
+          <label class="block text-sm font-bold mb-1.5">WhatsApp que recebe os pedidos (com DDI+DDD)</label>
+          <input id="whatsapp" name="whatsapp" value="{{ cfg.whatsapp }}" placeholder="55(19)9.8262.7086" maxlength="18" inputmode="tel"
+                 class="w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-[#234E36]">
         </div>
-        <button class="bg-[#B4432F] text-white font-bold py-3 rounded-xl hover:bg-[#9c3826]">Salvar configurações</button>
+
+        <button class="bg-[#B4432F] text-white font-bold py-3 px-8 rounded-xl hover:bg-[#9c3826]">Salvar configurações</button>
       </form>
     </section>
   </main>
+
+  <script>
+    // máscara do WhatsApp: +55 (19) 9.8262.7086 (aceita DDI+DDD, até 13 dígitos)
+    const whats = document.getElementById('whatsapp');
+    function mascaraWhats(v) {
+      let d = (v || '').replace(/\D/g, '').slice(0, 13);
+      if (d.length <= 11) {
+        if (d.length === 11) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3,7)}.${d.slice(7)}`;
+        if (d.length > 7) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3,7)}.${d.slice(7)}`;
+        if (d.length > 3) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3)}`;
+        if (d.length > 2) return `(${d.slice(0,2)})${d.slice(2)}`;
+        return d;
+      }
+      const ddi = d.slice(0, d.length - 11), local = d.slice(d.length - 11);
+      return `+${ddi} (${local.slice(0,2)})${local.slice(2,3)}.${local.slice(3,7)}.${local.slice(7)}`;
+    }
+    whats.addEventListener('input', () => { whats.value = mascaraWhats(whats.value); });
+
+    // máscara da chave PIX conforme o tipo escolhido no radio
+    const campo = document.getElementById('pix_chave');
+    function soDigitos(v) { return (v || '').replace(/\D/g, ''); }
+    function mascaraChave(tipo, v) {
+      if (tipo === 'cpf') { let d = soDigitos(v).slice(0,11); return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
+      if (tipo === 'cnpj') { let d = soDigitos(v).slice(0,14); return d.replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2'); }
+      if (tipo === 'telefone') return mascaraWhats(v);
+      return v; // email e aleatoria: sem máscara
+    }
+    function aplicarMascaraChave() {
+      const tipo = document.querySelector('input[name="pix_tipo"]:checked')?.value || 'aleatoria';
+      campo.placeholder = { cpf:'000.000.000-00', cnpj:'00.000.000/0000-00', email:'seu@email.com', telefone:'(19)9.8262.7086', aleatoria:'chave aleatória (EVP)' }[tipo];
+      campo.value = mascaraChave(tipo, campo.value);
+    }
+    campo.addEventListener('input', () => {
+      const tipo = document.querySelector('input[name="pix_tipo"]:checked')?.value || 'aleatoria';
+      campo.value = mascaraChave(tipo, campo.value);
+    });
+    aplicarMascaraChave();
+  </script>
 </body>
 </html>
