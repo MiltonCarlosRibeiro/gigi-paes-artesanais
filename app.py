@@ -441,13 +441,16 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.mudar_status(codigo.upper(), status)
-    pedido = db.buscar_pedido(codigo.upper())
     # Aviso ao cliente no WhatsApp cadastrado, em TODOS os status (inclui cancelado):
-    # se houver API oficial configurada (WHATSAPP_API_TOKEN + WHATSAPP_PHONE_ID), envia de verdade;
-    # senao, gera o link wa.me pronto (com status + endereco) para o admin abrir e enviar.
-    if pedido:
-        enviado = _tentar_enviar_whatsapp_api(pedido, status)
-        db.registrar_aviso(pedido["codigo"], status, "api" if enviado else "link")
+    # best-effort — nunca pode derrubar o POST (tela branca). Sem API configurada,
+    # o link wa.me fica pronto na listagem (wa_aviso).
+    try:
+        pedido = db.buscar_pedido(codigo.upper())
+        if pedido:
+            enviado = _tentar_enviar_whatsapp_api(pedido, status)
+            db.registrar_aviso(pedido["codigo"], status, "api" if enviado else "link")
+    except Exception as e:
+        print(f"[aviso] erro ignorado: {e}")
     return RedirectResponse("/admin/pedidos")
 
 
@@ -727,6 +730,18 @@ def admin_config(request: Request, pix_tipo: str = Form("aleatoria"), pix_chave:
 @app.get("/api/health")
 def health():
     return {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+
+# ---------- pagina de erro amigavel (nada de tela branca) ----------
+@app.exception_handler(500)
+async def erro_500(request: Request, exc: Exception):
+    return HTMLResponse(
+        "<html><body style='font-family:sans-serif;background:#FAF6EF;color:#2B2118;display:flex;"
+        "min-height:100vh;align-items:center;justify-content:center;text-align:center'>"
+        "<div><h1 style='font-size:2rem'>🥖 Ops — algo deu errado</h1>"
+        "<p>Recarregue a página. Se persistir, chame no WhatsApp.</p>"
+        f"<p style='color:#999;font-size:.8rem'>{type(exc).__name__}</p></div></body></html>",
+        status_code=500)
 
 
 if __name__ == "__main__":
