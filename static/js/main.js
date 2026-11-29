@@ -8,10 +8,16 @@ document.addEventListener('alpine:init', () => {
     abrir() { this.aberto = true; document.body.style.overflow = 'hidden'; },
     fechar() { this.aberto = false; document.body.style.overflow = ''; },
     _salvar() { localStorage.setItem('gigi_cart', JSON.stringify(this.itens)); },
-    add(prod) {
+    toast: '',
+    _toastTimer: null,
+    add(prod, abrir = false) {
       const existente = this.itens.find(i => i.slug === prod.slug);
       if (existente) existente.qtd += 1; else this.itens.push({ ...prod, qtd: 1 });
-      this._salvar(); this.abrir();
+      this._salvar();
+      this.toast = `✓ ${prod.nome} adicionado ao carrinho`;
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => { this.toast = ''; }, 1800);
+      if (abrir) this.abrir();
     },
     setQtd(slug, qtd) {
       const it = this.itens.find(i => i.slug === slug);
@@ -25,11 +31,16 @@ document.addEventListener('alpine:init', () => {
     limpar() { this.itens = []; this._salvar(); }
   });
 
-  // vitrine: botão "+ Quero" lê data-* do botão
+  // vitrine: botão "+ Quero" lê data-* do botão (so adiciona; nao abre o drawer)
   Alpine.data('vitrine', () => ({
     adicionar(ev) {
-      const d = ev.currentTarget.dataset;
+      const btn = ev.currentTarget;
+      const d = btn.dataset;
       Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto });
+      const antigo = btn.textContent;
+      btn.textContent = '✓ Adicionado';
+      btn.disabled = true;
+      setTimeout(() => { btn.textContent = antigo; btn.disabled = false; }, 900);
     }
   }));
 

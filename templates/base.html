@@ -112,6 +112,10 @@
     </aside>
   </div>
 
+  <!-- ===== TOAST: adicionado ao carrinho ===== -->
+  <div x-show="$store.cart.toast" x-cloak x-text="$store.cart.toast"
+       class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-ink text-cream font-semibold text-sm px-6 py-3 rounded-full shadow-2xl transition-all"></div>
+
   <!-- ===== CONTEUDO ===== -->
   <main>
     {% block content %}{% endblock %}
