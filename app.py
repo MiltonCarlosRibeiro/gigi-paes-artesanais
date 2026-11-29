@@ -46,6 +46,14 @@ db.init_db(seed=True)
 
 app = FastAPI(title="GIGI Pães Artesanais")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+def _br_data(s: str) -> str:
+    """2026-11-29 07:51:55 -> 29/11/2026 07:51 (dd/mm/yyyy)."""
+    s = (s or "").strip()
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return f"{s[8:10]}/{s[5:7]}/{s[0:4]}" + s[10:]
+    return s
+templates.env.filters["br_data"] = _br_data
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.mount("/fotos", StaticFiles(directory=str(BASE_DIR / "fotos_produtos")), name="fotos")
 

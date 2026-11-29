@@ -35,7 +35,7 @@
             <span class="fd font-black text-lg">{{ p.codigo }}</span>
             <span class="text-sm font-semibold">{{ p.nome }}</span>
             <span class="text-sm text-ink-soft">R$ {{ "%.2f"|format(p.total_pago)|replace(".", ",") }}{% if p.frete and p.frete > 0 %} <span class="text-[10px] text-ink-soft">(+ frete R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }})</span>{% endif %}</span>
-            <span class="text-xs text-ink-soft">{{ p.criado_em }}</span>
+            <span class="text-xs text-ink-soft">{{ p.criado_em|br_data }}</span>
             <span class="ml-auto text-xs font-bold px-3 py-1.5 rounded-full
               {% if p.status == 'aguardando_pagamento' %}bg-yellow-100 text-yellow-800
               {% elif p.status == 'pago' %}bg-blue-100 text-blue-800
@@ -49,7 +49,7 @@
               <p><b>WhatsApp:</b> <a class="text-green-700 underline" href="https://wa.me/{{ p.whatsapp }}" target="_blank">{{ p.whatsapp }}</a></p>
               <p><b>Tipo:</b> {{ p.tipo }}{% if p.tipo == 'entrega' and p.frete %} · <b>frete:</b> R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }}{% endif %}</p>
               {% if p.endereco %}<p><b>Endereço:</b> {{ p.endereco_completo }}</p>{% endif %}
-              {% if p.data_entrega %}<p>📅 <b>Data:</b> {{ p.data_entrega }}{% if p.horario_entrega %} · <b>Horário:</b> {{ p.horario_entrega }}{% endif %}</p>{% endif %}
+              {% if p.data_entrega %}<p>📅 <b>Data:</b> {{ p.data_entrega|br_data }}{% if p.horario_entrega %} · <b>Horário:</b> {{ p.horario_entrega }}{% endif %}</p>{% endif %}
               {% if p.observacao %}<p><b>Obs:</b> {{ p.observacao }}</p>{% endif %}
               <p class="mt-2"><a href="{{ p.wa_aviso }}" target="_blank" class="inline-block bg-[#25D366] hover:bg-[#1fb857] text-white text-xs font-bold px-4 py-2 rounded-full">💬 Avisar cliente no WhatsApp (status + endereço)</a></p>
               <ul class="mt-2 space-y-1">
@@ -111,7 +111,7 @@
         <div class="flex flex-wrap gap-2">
           {% for b in bloqueios %}
           <span class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-full bg-red-100 text-red-800">
-            {{ b }}
+            {{ b|br_data }}
             <form method="post" action="/admin/bloqueios/{{ b }}/remover" onsubmit="return confirm('Voltar a atender nesta data?');">
               <button title="Desbloquear" class="text-green-700 hover:text-green-900 font-black">✓</button>
             </form>

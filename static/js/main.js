@@ -118,7 +118,7 @@ document.addEventListener('alpine:init', () => {
         const d = new Date(Date.now() + i * 86400000);
         const valor = d.toISOString().slice(0, 10);
         if (this.bloqueios.includes(valor)) continue;
-        const rotulo = `${nomes[d.getDay()]} ${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}` + (i === 1 ? ' (amanhã)' : '');
+        const rotulo = `${nomes[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` + (i === 1 ? ' (amanhã)' : '');
         lista.push({ valor, rotulo });
       }
       this.datasDisponiveis = lista;

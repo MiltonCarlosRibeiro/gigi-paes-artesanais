@@ -75,7 +75,7 @@
           <tbody class="divide-y divide-black/5">
             {% for p in pedidos %}
             <tr class="hover:bg-[#FAF6EF]">
-              <td class="px-4 py-2.5 text-xs">{{ p.criado_em }}</td>
+              <td class="px-4 py-2.5 text-xs">{{ p.criado_em|br_data }}</td>
               <td class="px-4 py-2.5 font-semibold">{{ p.criado_em[:7] }}</td>
               <td class="px-4 py-2.5 font-bold">{{ p.codigo }}</td>
               <td class="px-4 py-2.5">{{ p.nome }}</td>

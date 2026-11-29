@@ -90,7 +90,7 @@
     <p class="text-sm text-ink-soft mt-4">
       {{ 'Entrega' if pedido.tipo == 'entrega' else 'Retirada' }}:
       {% if pedido.tipo == 'entrega' %}{{ pedido.endereco_completo }}{% else %}{{ cfg.endereco_retirada }}{% endif %}
-      {% if pedido.data_entrega %}<br>📅 {{ 'Data da entrega' if pedido.tipo == 'entrega' else 'Data da retirada' }}: <b>{{ pedido.data_entrega }}</b>{% if pedido.horario_entrega %} · horário: <b>{{ pedido.horario_entrega }}</b>{% endif %}{% endif %}
+      {% if pedido.data_entrega %}<br>📅 {{ 'Data da entrega' if pedido.tipo == 'entrega' else 'Data da retirada' }}: <b>{{ pedido.data_entrega|br_data }}</b>{% if pedido.horario_entrega %} · horário: <b>{{ pedido.horario_entrega }}</b>{% endif %}{% endif %}
       {% if pedido.observacao %}<br>Obs: {{ pedido.observacao }}{% endif %}
     </p>
     <p class="text-xs text-ink-soft mt-4">Pedido feito em {{ pedido.criado_em }} · Acompanhe nesta página: {{ cfg.site_url }}/acompanhar/{{ pedido.codigo }}</p>
