@@ -50,6 +50,7 @@ document.addEventListener('alpine:init', () => {
     modalEntrega: false,
     cepMsg: '',
     cepOk: false,
+    avisoEntrega: '',
     get itens() { return Alpine.store('cart').itens; },
     total() { return Alpine.store('cart').total(); },
     totalFinal() { return this.total() + (this.form.tipo === 'entrega' ? (parseFloat(this.form.frete) || 0) : 0); },
@@ -92,9 +93,29 @@ document.addEventListener('alpine:init', () => {
     },
     escolherTipo(t) {
       this.form.tipo = t;
-      if (t === 'entrega') this.abrirModalEntrega();
+      this.avisoEntrega = '';
+      if (t === 'entrega') {
+        // sem endereco nao da pra cotar frete: o endereco vai preenchido na msg do WhatsApp da loja
+        if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
+          this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
+          this.$nextTick(() => {
+            const el = document.querySelector('[x-show="form.tipo===\'entrega\'"]');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+          return;
+        }
+        this.abrirModalEntrega();
+      }
     },
     abrirModalEntrega() { this.modalEntrega = true; },
+    validarEntrega() {
+      this.avisoEntrega = '';
+      if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
+        this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
+        return;
+      }
+      this.abrirModalEntrega();
+    },
     get waCotacaoUrl() {
       const f = this.form;
       const end = [f.endereco, f.numero, f.complemento, f.bairro, f.cidade].filter(Boolean).join(', ');

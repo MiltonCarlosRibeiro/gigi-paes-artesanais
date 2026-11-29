@@ -73,6 +73,8 @@
 
         <!-- Entrega: CEP (opcional, auto-preenche) -> cidade -> endereco -->
         <div x-show="form.tipo==='entrega'" x-collapse class="space-y-3">
+          <p x-show="avisoEntrega" x-text="avisoEntrega" x-cloak
+             class="text-italia-terracota font-semibold text-sm bg-italia-terracota/10 border border-italia-terracota/30 rounded-xl px-4 py-3"></p>
           <div>
             <label class="block text-sm font-bold mb-1.5">CEP <span class="font-normal text-ink-soft">(opcional — se preencher, buscamos o endereço pra você; só Brasil)</span></label>
             <input x-model="form.cep" @input="form.cep = mascaraCep(form.cep); buscarCep()" @blur="buscarCep()"
@@ -108,7 +110,7 @@
             <input x-model="form.bairro" type="text" placeholder="Bairro"
                    class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
           </div>
-          <button type="button" @click="abrirModalEntrega()"
+          <button type="button" @click="validarEntrega()"
                   class="w-full border-2 border-dashed border-italia-ouro/60 bg-italia-ouro/10 hover:bg-italia-ouro/20 text-ink font-bold py-3.5 rounded-2xl transition text-sm">
             🛵 Cotar taxa de frete da entrega (WhatsApp)
           </button>
