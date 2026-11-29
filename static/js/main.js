@@ -105,8 +105,25 @@ document.addEventListener('alpine:init', () => {
     },
     init() {
       fetch('/api/cidades').then(r => r.json()).then(d => { this.cidades = d.cidades || []; }).catch(() => {});
-      fetch('/api/bloqueios').then(r => r.json()).then(d => { this.bloqueios = d.bloqueios || []; }).catch(() => {});
+      fetch('/api/bloqueios').then(r => r.json()).then(d => {
+        this.bloqueios = d.bloqueios || [];
+        this.montarDatas();
+      }).catch(() => {});
     },
+    montarDatas() {
+      // proximos 14 dias a partir de amanha, pulando os dias bloqueados (o cliente so ve datas livres)
+      const lista = [];
+      const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      for (let i = 1; i <= 14; i++) {
+        const d = new Date(Date.now() + i * 86400000);
+        const valor = d.toISOString().slice(0, 10);
+        if (this.bloqueios.includes(valor)) continue;
+        const rotulo = `${nomes[d.getDay()]} ${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}` + (i === 1 ? ' (amanhã)' : '');
+        lista.push({ valor, rotulo });
+      }
+      this.datasDisponiveis = lista;
+    },
+    datasDisponiveis: [],
     escolherTipo(t) {
       this.form.tipo = t;
       this.avisoEntrega = '';
