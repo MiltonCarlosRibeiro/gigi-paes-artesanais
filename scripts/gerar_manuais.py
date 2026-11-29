@@ -318,7 +318,7 @@ def deck_plataforma(logo_quad, logo_h):
     total = 18
 
     capa(prs, TEMA, "Manual da Plataforma", 
-         "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
+         "Vitrine, pedidos, pagamento PIX e painel admin — como vender seus pães\nVersão 1.0 · Milton · GIGI Pães Artesanais", logo_quad)
 
     slide_fluxo(prs, TEMA, total, 2, "O fluxo do seu cliente",
                 "Do primeiro clique até o pão na porta dele",
@@ -469,7 +469,7 @@ def deck_automatizador(logo_quad, logo_h, post_exemplo):
     total = 16
 
     capa(prs, TEMA, "Automatizador de Posts", 
-         "Instagram da GIGI no automático: 1 comando por dia gera a arte, a legenda e publica\nVersão 1.0 · Milton & Camila · GIGI Pães Artesanais", logo_quad)
+         "Instagram da GIGI no automático: 1 comando por dia gera a arte, a legenda e publica\nVersão 1.0 · Milton · GIGI Pães Artesanais", logo_quad)
 
     slide_fluxo(prs, TEMA, total, 2, "O que o robô faz",
                 "Você roda 1x por dia e ele cuida do resto",
@@ -497,7 +497,7 @@ def deck_automatizador(logo_quad, logo_h, post_exemplo):
     slide_bullets(prs, TEMA, total, 5, "Bio pronta para copiar",
                   "Texto sugerido para o perfil",
                   [("🍞 Pães artesanais feitos à mão", 0),
-                   ("👨‍🍳 Milton & Camila — receita da vó Amélia e da mãe Gizá", 0),
+                   ("👨‍🍳 Milton — receita da vó Amélia e da mãe Gizá", 0),
                    ("⏰ Fornada às 6h (corte de pedidos 22h)", 0),
                    ("💳 Pagamento SOMENTE via PIX — sem taxa de app", 0),
                    ("👇 Peça pelo link abaixo", 0),

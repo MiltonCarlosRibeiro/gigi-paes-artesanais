@@ -8,7 +8,7 @@ LINK = "gigi-paes-artesanais.onrender.com"  # URL real do site no Render
 
 LEGENDAS = [
     "Fornada das 6h saindo agora 🍞 {nome} a R$ {preco} ({peso}). Peça até 22h pelo link na bio — só aceitamos PIX, porque artesanal de verdade não paga taxa de app. {link}",
-    "{nome} feito à mão por Milton e Camila, com a receita da vó Amélia e da mãe Gizá. R$ {preco}. sai na fornada das 6h de amanhã — crocante por fora, macio por dentro! ⏰ {link}",
+    "{nome} feito à mão por Milton, com a receita da vó Amélia e da mãe Gizá. R$ {preco}. sai na fornada das 6h de amanhã — crocante por fora, macio por dentro! ⏰ {link}",
     "Crocante por fora, macio por dentro. Isso é {nome} da GIGI — R$ {preco} ({peso}). Pagamento só no PIX e pedido pelo link na bio: {link}",
     "Aquele cheirinho de padaria às 6h da manhã... é a fornada da GIGI saindo do forno. Hoje tem {nome} por R$ {preco}. Corre que o estoque do freezer é limitado! {link}",
     "Crustoli da vó Amélia, pão da casa, focaccia de alecrim... o que vai ser o seu de amanhã? Só PIX, só artesanal. {link}",

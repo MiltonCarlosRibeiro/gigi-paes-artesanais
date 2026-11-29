@@ -38,7 +38,7 @@ Bio sugerida (também em `perfil_pronto.md`, pronta pra copiar):
 
 ```
 🍞 Pães artesanais feitos à mão
-👨‍🍳 Milton & Camila — receita da vó Amélia e da mãe Gizá
+👨‍🍳 Milton — receita da vó Amélia e da mãe Gizá
 ⏰ Fornada todos os dias às 6h
 💳 Pagamento SOMENTE via PIX (sem taxa de app)
 👇 Faça seu pedido no link abaixo

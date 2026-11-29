@@ -43,20 +43,50 @@ document.addEventListener('alpine:init', () => {
 
   // página de checkout
   Alpine.data('checkoutPage', () => ({
-    form: { nome: '', whatsapp: '', tipo: 'entrega', endereco: '', bairro: '', observacao: '' },
+    form: { nome: '', whatsapp: '', tipo: 'entrega', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0 },
+    cidades: [],
     erro: '',
     enviando: false,
+    modalEntrega: false,
     get itens() { return Alpine.store('cart').itens; },
     total() { return Alpine.store('cart').total(); },
+    totalFinal() { return this.total() + (this.form.tipo === 'entrega' ? (parseFloat(this.form.frete) || 0) : 0); },
+    mascaraTel(v) {
+      let d = (v || '').replace(/\D/g, '').slice(0, 11);
+      if (d.length === 11) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3,7)}.${d.slice(7)}`;
+      if (d.length > 7) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3,7)}.${d.slice(7)}`;
+      if (d.length > 3) return `(${d.slice(0,2)})${d.slice(2,3)}.${d.slice(3)}`;
+      if (d.length > 2) return `(${d.slice(0,2)})${d.slice(2)}`;
+      return d;
+    },
+    init() {
+      fetch('/api/cidades').then(r => r.json()).then(d => { this.cidades = d.cidades || []; }).catch(() => {});
+    },
+    escolherTipo(t) {
+      this.form.tipo = t;
+      if (t === 'entrega') this.abrirModalEntrega();
+    },
+    abrirModalEntrega() { this.modalEntrega = true; },
+    get waCotacaoUrl() {
+      const f = this.form;
+      const end = [f.endereco, f.numero, f.complemento, f.bairro, f.cidade].filter(Boolean).join(', ');
+      const msg = `Oi, GIGI! 👋 Quero cotar a entrega do meu pedido.\n👤 Nome: ${f.nome || '-'}\n📱 Meu WhatsApp: ${f.whatsapp || '-'}\n📍 Endereço de entrega: ${end || 'não preenchi ainda'}\n🛵 Por favor, cotem o frete com os motoboys de app e me passem o valor. Obrigado!`;
+      const numero = (window.CFG_WHATSAPP || '5519982627086');
+      return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
+    },
     async enviar() {
       this.erro = '';
       if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
+      if (this.form.tipo === 'entrega' && (!this.form.cidade || !this.form.endereco || !this.form.numero)) {
+        this.erro = 'Para entrega, preencha cidade, rua e número.';
+        return;
+      }
       this.enviando = true;
       try {
         const resp = await fetch('/api/pedido', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...this.form, itens: this.itens })
+          body: JSON.stringify({ ...this.form, whatsapp: this.form.whatsapp.replace(/\D/g, ''), itens: this.itens })
         });
         const data = await resp.json();
         if (!resp.ok) { this.erro = data.erro || 'Não foi possível registrar o pedido.'; this.enviando = false; return; }
@@ -74,6 +104,7 @@ document.addEventListener('alpine:init', () => {
     copiado: false,
     get payload() { return (window.PEDIDO && window.PEDIDO.pixPayload) || ''; },
     get whatsappUrl() { return (window.PEDIDO && window.PEDIDO.whatsappUrl) || '#'; },
+    get whatsappCancelUrl() { return (window.PEDIDO && window.PEDIDO.whatsappCancelUrl) || '#'; },
     copiar() {
       const el = document.getElementById('pixcopia');
       if (navigator.clipboard) navigator.clipboard.writeText(this.payload);

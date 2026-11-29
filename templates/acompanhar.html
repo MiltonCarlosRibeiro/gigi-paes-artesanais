@@ -13,7 +13,10 @@
   <!-- ===== ETAPA PIX ===== -->
   <div class="bg-white rounded-[2rem] shadow-xl shadow-ink/5 p-6 sm:p-10 text-center" data-reveal>
     <div class="inline-block bg-italia-verde/10 text-italia-verde font-bold px-4 py-1.5 rounded-full text-sm mb-5">1 · Pague com o PIX abaixo</div>
-    <h2 class="font-display font-black text-3xl mb-2">R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }}</h2>
+    <h2 class="font-display font-black text-3xl mb-2">R$ {{ "%.2f"|format(pedido.total_pago)|replace(".", ",") }}</h2>
+    {% if pedido.frete and pedido.frete > 0 %}
+    <p class="text-xs text-ink-soft mb-1">Subtotal R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }} + frete R$ {{ "%.2f"|format(pedido.frete)|replace(".", ",") }}</p>
+    {% endif %}
     <p class="text-sm text-ink-soft mb-6">Aponte a câmera do seu banco no QR Code ou use o Copia e Cola</p>
 
     <div class="inline-block bg-white p-4 rounded-3xl border-2 border-dashed border-italia-verde/30 mb-6">
@@ -39,12 +42,20 @@
        class="inline-block w-full bg-[#25D366] hover:bg-[#1fb857] text-white font-bold text-lg py-4 rounded-full transition-all hover:scale-[1.01] shadow-lg shadow-[#25D366]/30 mb-3">
       2 · Confirmar no WhatsApp
     </a>
-    <p class="text-xs text-ink-soft">Clique para abrir o WhatsApp com o pedido pronto — anexe o comprovante do PIX.</p>
+    <p class="text-xs text-ink-soft mb-5">Clique para abrir o WhatsApp com o pedido pronto — anexe o comprovante do PIX.</p>
+    <a :href="whatsappCancelUrl" target="_blank"
+       class="inline-block w-full border-2 border-italia-terracota/40 text-italia-terracota hover:bg-italia-terracota/10 font-bold py-3 rounded-full transition text-sm">
+      ❌ Cancelar pedido ou não recebi (CDC art. 49)
+    </a>
   </div>
   {% else %}
   <div class="bg-italia-verde text-cream rounded-[2rem] p-10 text-center" data-reveal>
     <p class="font-display font-black text-3xl mb-2">Status: {{ pedido.status|replace('_',' ') }}</p>
     <p class="text-cream/80">Seu pedido já está com a gente. Qualquer dúvida, chame no WhatsApp.</p>
+    <a :href="whatsappCancelUrl" target="_blank"
+       class="inline-block mt-5 border-2 border-cream/50 hover:bg-cream/10 text-cream font-bold py-3 px-6 rounded-full text-sm transition-colors">
+      ❌ Cancelar / não recebi — WhatsApp (CDC art. 49)
+    </a>
   </div>
   {% endif %}
 
@@ -59,15 +70,21 @@
       </li>
       {% endfor %}
     </ul>
+    {% if pedido.frete and pedido.frete > 0 %}
+    <div class="flex justify-between text-sm mt-2">
+      <span class="text-ink-soft">🛵 Frete</span><span class="font-semibold">R$ {{ "%.2f"|format(pedido.frete)|replace(".", ",") }}</span>
+    </div>
+    {% endif %}
     <div class="flex justify-between font-display text-2xl font-black border-t border-ink/10 pt-4">
-      <span>Total</span><span>R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }}</span>
+      <span>Total</span><span>R$ {{ "%.2f"|format(pedido.total_pago)|replace(".", ",") }}</span>
     </div>
     <p class="text-sm text-ink-soft mt-4">
       {{ 'Entrega' if pedido.tipo == 'entrega' else 'Retirada' }}:
-      {% if pedido.tipo == 'entrega' %}{{ pedido.endereco }}{% if pedido.bairro %}, {{ pedido.bairro }}{% endif %}{% else %}{{ cfg.endereco_retirada }}{% endif %}
+      {% if pedido.tipo == 'entrega' %}{{ pedido.endereco_completo }}{% else %}{{ cfg.endereco_retirada }}{% endif %}
       {% if pedido.observacao %}<br>Obs: {{ pedido.observacao }}{% endif %}
     </p>
-    <p class="text-xs text-ink-soft mt-4">Pedido feito em {{ pedido.criado_em }} ·acompanhe nesta página: {{ cfg.site_url }}/acompanhar/{{ pedido.codigo }}</p>
+    <p class="text-xs text-ink-soft mt-4">Pedido feito em {{ pedido.criado_em }} · Acompanhe nesta página: {{ cfg.site_url }}/acompanhar/{{ pedido.codigo }}</p>
+    <a :href="whatsappCancelUrl" target="_blank" class="inline-block mt-3 text-sm font-bold text-italia-terracota hover:underline">❌ Cancelar pedido / não recebi — falar no WhatsApp (CDC art. 49: 7 dias de arrependimento)</a>
   </div>
 </section>
 
@@ -75,9 +92,10 @@
   // dados repassados pelo servidor para o JS da pagina
   window.PEDIDO = {
     codigo: {{ pedido.codigo | tojson }},
-    total: {{ pedido.total }},
+    total: {{ pedido.total_pago }},
     pixPayload: {{ pix_payload | tojson }},
-    whatsappUrl: {{ whatsapp_url | tojson }}
+    whatsappUrl: {{ whatsapp_url | tojson }},
+    whatsappCancelUrl: {{ whatsapp_cancel_url | tojson }}
   };
 </script>
 {% endblock %}

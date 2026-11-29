@@ -35,9 +35,10 @@
     <!-- NOVO PRODUTO -->
     <section class="bg-white rounded-2xl p-6 shadow-sm">
       <h2 class="fd font-black text-2xl mb-4">+ Novo produto</h2>
-      <form method="post" action="/admin/produto/novo" class="grid sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+      <form method="post" action="/admin/produto/novo" class="grid sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
         <input name="nome" required placeholder="Nome (ex: Rosca Doce)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="preco" required type="number" step="0.01" min="0" placeholder="Preço R$" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="desconto" type="number" step="0.01" min="0" value="0" placeholder="Desconto R$ (0 = sem)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="peso" placeholder="Peso (ex: 500g)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="tag" placeholder="Tag (ex: Novo)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="estoque" type="number" min="0" value="0" placeholder="Estoque" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
@@ -56,7 +57,7 @@
             <img src="{{ '/fotos/' + p.slug + '.jpg' if false else '/static/img/produtos/' + p.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-14 h-14 rounded-xl object-cover">
             <div class="min-w-0">
               <p class="font-bold truncate max-w-[240px]">{{ p.nome }}</p>
-              <p class="text-xs text-ink-soft">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }} · {{ p.peso }} · estoque {{ p.estoque }}</p>
+              <p class="text-xs text-ink-soft">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}{% if p.desconto and p.desconto > 0 %} <span class="text-italia-terracota font-bold">(com desconto: R$ {{ "%.2f"|format(p.preco - p.desconto)|replace(".", ",") }})</span>{% endif %} · {{ p.peso }} · estoque {{ p.estoque }}</p>
             </div>
             {% if p.ativo %}<span class="ml-auto text-xs font-bold px-3 py-1.5 rounded-full bg-green-100 text-green-800">no ar</span>
             {% else %}<span class="ml-auto text-xs font-bold px-3 py-1.5 rounded-full bg-red-100 text-red-800">oculto</span>{% endif %}
@@ -65,6 +66,7 @@
             <form method="post" action="/admin/produto/{{ p.slug }}/editar" class="grid sm:grid-cols-2 gap-3 content-start">
               <input name="nome" value="{{ p.nome }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#234E36] sm:col-span-2">
               <input name="preco" type="number" step="0.01" min="0" value="{{ p.preco }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="desconto" type="number" step="0.01" min="0" value="{{ p.desconto or 0 }}" title="Desconto em R$ abatido do preço (o site mostra o valor antigo riscado)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="peso" value="{{ p.peso }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="tag" value="{{ p.tag }}" placeholder="Tag" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="estoque" type="number" min="0" value="{{ p.estoque }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">

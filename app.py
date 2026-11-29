@@ -22,6 +22,7 @@ from itsdangerous import URLSafeSerializer, BadSignature
 import db
 import pix
 import email_smtp
+import urllib.parse
 from produtos import HORA_CORTE, HORA_FORNADA
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -107,12 +108,69 @@ def so_digitos(s: str) -> str:
     return re.sub(r"\D", "", s or "")
 
 
+def mascara_whatsapp(s: str) -> str:
+    """Formata para exibicao no padrao BR: (19) 9.8262-7086."""
+    d = so_digitos(s)
+    if len(d) >= 11:
+        d = d[-11:]
+    if len(d) == 11:
+        return f"({d[:2]}){d[2]}.{d[3:7]}.{d[7:]}"
+    if len(d) == 10:
+        return f"({d[:2]}){d[2:6]}.{d[6:]}"
+    return s or ""
+
+
+def endereco_completo(pedido: dict) -> str:
+    partes = [pedido.get("endereco", ""), pedido.get("numero", ""),
+              pedido.get("complemento", ""), pedido.get("bairro", ""),
+              pedido.get("cidade", "")]
+    return ", ".join(p for p in partes if p)
+
+
+def preco_efetivo(p: dict) -> float:
+    """Preco com desconto aplicado (desconto em R$ abatido do preco)."""
+    return round(max(0.0, float(p["preco"]) - float(p.get("desconto", 0) or 0)), 2)
+
+
+def wa_link(numero: str, texto: str) -> str:
+    return f"https://wa.me/{so_digitos(numero)}?text={urllib.parse.quote(texto)}"
+
+
+STATUS_TEXTO = {
+    "aguardando_pagamento": "aguardando pagamento (PIX)",
+    "pago": "pago ✅",
+    "em_producao": "em produção (na fornada)",
+    "saiu_para_entrega": "saiu para entrega 🛵",
+    "entregue": "entregue 🥖",
+    "cancelado": "cancelado",
+}
+
+
+def mensagem_status_cliente(pedido: dict, status: str) -> str:
+    txt = STATUS_TEXTO.get(status, status)
+    msg = f"Oi, {pedido['nome']}! 🥖 Pedido *{pedido['codigo']}* da GIGI: status *{txt}*."
+    if pedido.get("tipo") == "entrega" and pedido.get("endereco"):
+        msg += f"\n📍 Entrega: {endereco_completo(pedido)}"
+    if status == "saiu_para_entrega":
+        msg += "\nSeu pão saiu quentinho da fornada, chega já já!"
+    if status == "cancelado":
+        msg += "\nPedido cancelado. Se já pagou, o estorno do PIX é feito em seguida (CDC art. 49)."
+    msg += "\nDúvida ou quer cancelar? Responde aqui."
+    return msg
+
+
 # ---------- rotas publicas ----------
-@app.get("/", response_class=HTMLResponse)
-def home(request: Request):
-    produtos = db.listar_produtos()
+def _com_foto_e_preco(produtos):
     for p in produtos:
         p["foto"] = foto_produto(p["slug"])
+        p["preco_efetivo"] = preco_efetivo(p)
+        p["tem_desconto"] = float(p.get("desconto", 0) or 0) > 0
+    return produtos
+
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    produtos = _com_foto_e_preco(db.listar_produtos())
     ctx = context_base(request)
     ctx["produtos"] = produtos
     ctx["destaques"] = [p for p in produtos if p["tag"]][:3]
@@ -131,11 +189,14 @@ def checkout(request: Request):
 
 @app.get("/api/produtos")
 def api_produtos():
-    produtos = db.listar_produtos()
-    for p in produtos:
-        p["foto"] = foto_produto(p["slug"])
+    produtos = _com_foto_e_preco(db.listar_produtos())
     return {"produtos": produtos, "proxima_fornada": proxima_fornada(),
             "hora_corte": HORA_CORTE, "aviso_pix": config_site()["aviso_pix"]}
+
+
+@app.get("/api/cidades")
+def api_cidades():
+    return {"cidades": [c["nome"] for c in db.listar_cidades(ativas_apenas=True)]}
 
 
 @app.post("/api/pedido")
@@ -144,17 +205,24 @@ async def api_pedido(request: Request):
     nome = (body.get("nome") or "").strip()
     whatsapp = so_digitos(body.get("whatsapp") or "")
     tipo = body.get("tipo") or "entrega"
+    cidade = (body.get("cidade") or "").strip()
     endereco = (body.get("endereco") or "").strip()
+    numero = (body.get("numero") or "").strip()
+    complemento = (body.get("complemento") or "").strip()
     bairro = (body.get("bairro") or "").strip()
     observacao = (body.get("observacao") or "").strip()
+    frete = round(max(0.0, float(body.get("frete") or 0)), 2)
     itens = body.get("itens") or []
 
     if not nome or len(whatsapp) < 10:
         return JSONResponse({"erro": "Informe nome e WhatsApp válidos."}, status_code=400)
     if not itens:
         return JSONResponse({"erro": "Seu carrinho está vazio."}, status_code=400)
-    if tipo == "entrega" and not endereco:
-        return JSONResponse({"erro": "Informe o endereço para entrega."}, status_code=400)
+    if tipo == "entrega":
+        if not cidade:
+            return JSONResponse({"erro": "Selecione a cidade para entrega."}, status_code=400)
+        if not endereco or not numero:
+            return JSONResponse({"erro": "Informe rua e número para entrega."}, status_code=400)
 
     detalhes, total = [], 0.0
     for item in itens:
@@ -168,17 +236,21 @@ async def api_pedido(request: Request):
             return JSONResponse(
                 {"erro": f"{p['nome']}: temos apenas {p['estoque']} unidades na fornada."},
                 status_code=409)
-        detalhes.append({"slug": slug, "nome": p["nome"], "preco": p["preco"], "qtd": qtd})
-        total += p["preco"] * qtd
+        preco_unit = preco_efetivo(p)
+        detalhes.append({"slug": slug, "nome": p["nome"], "preco": preco_unit,
+                         "preco_original": p["preco"], "qtd": qtd})
+        total += preco_unit * qtd
 
     if not detalhes:
         return JSONResponse({"erro": "Carrinho inválido."}, status_code=400)
 
     total = round(total, 2)
+    total_pago = round(total + frete, 2)
     pedido = db.criar_pedido({
-        "nome": nome, "whatsapp": whatsapp, "tipo": tipo, "endereco": endereco,
+        "nome": nome, "whatsapp": whatsapp, "tipo": tipo, "cidade": cidade,
+        "endereco": endereco, "numero": numero, "complemento": complemento,
         "bairro": bairro, "observacao": observacao,
-        "itens_json": json.dumps(detalhes, ensure_ascii=False), "total": total,
+        "itens_json": json.dumps(detalhes, ensure_ascii=False), "total": total, "frete": frete,
     })
     codigo = pedido["codigo"]
     # baixa do estoque do freezer
@@ -196,21 +268,27 @@ async def api_pedido(request: Request):
     payload = pix.gerar_payload_pix(
         chave=cfg["pix_chave"] or "CHAVE_PIX_NAO_CONFIGURADA",
         nome=cfg["pix_nome"], cidade=cfg["pix_cidade"],
-        valor=total, txid=codigo.replace("-", "")[:25], descricao=f"Pedido {codigo}")
+        valor=total_pago, txid=codigo.replace("-", "")[:25],
+        descricao=f"Pedido {codigo}" + (" + frete" if frete else ""))
 
     # salva QR do pedido em disco para servir de forma estatica
     qr_png = pix.gerar_qr_png(payload)
     (QR_DIR / f"{codigo}.png").write_bytes(qr_png)
 
     numero_wa = cfg["whatsapp"] or "5500000000000"
+    end_txt = endereco_completo(pedido) if tipo == "entrega" else "Retirada no local"
     msg = (f"Oi, GIGI! 👋 Fiz o pedido *{codigo}* pelo site: "
-           f"{len(detalhes)} item(ns), total *R$ {total:.2f}*. "
-           f"Paguei pelo PIX (comprovante em anexo). Entrega: {tipo}.")
-    wa_url = f"https://wa.me/{numero_wa}?text={__import__('urllib.parse', fromlist=['quote']).quote(msg)}"
+           f"{len(detalhes)} item(ns), subtotal *R$ {total:.2f}*"
+           + (f", frete *R$ {frete:.2f}*" if frete else "")
+           + f", total *R$ {total_pago:.2f}*. "
+           f"Paguei pelo PIX (comprovante em anexo).\n📍 {end_txt}")
+    wa_url = wa_link(numero_wa, msg)
 
     return {
         "codigo": codigo,
         "total": total,
+        "frete": frete,
+        "total_pago": total_pago,
         "itens": detalhes,
         "pix_payload": payload,
         "pix_qr": f"/pix/qr/{codigo}.png",
@@ -229,6 +307,15 @@ def pix_qr(codigo: str):
                         headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.get("/acompanhar", response_class=HTMLResponse)
+def acompanhar_busca(request: Request, codigo: str = ""):
+    """Campo de consulta na home: /acompanhar?codigo=GIGI-XXXX -> redireciona."""
+    codigo = (codigo or "").strip().upper()
+    if codigo:
+        return RedirectResponse(f"/acompanhar/{codigo}")
+    return RedirectResponse("/#acompanhar")
+
+
 @app.get("/acompanhar/{codigo}", response_class=HTMLResponse)
 def acompanhar(request: Request, codigo: str):
     pedido = db.buscar_pedido(codigo.upper())
@@ -236,20 +323,29 @@ def acompanhar(request: Request, codigo: str):
         return templates.TemplateResponse("404.html", {**context_base(request), "codigo": codigo},
                                           status_code=404)
     pedido["itens_lista"] = json.loads(pedido["itens"])
+    pedido["total_pago"] = db.total_com_frete(pedido)
+    pedido["endereco_completo"] = endereco_completo(pedido)
     cfg = config_site()
     pix_payload = pix.gerar_payload_pix(
         chave=cfg["pix_chave"] or "CHAVE_PIX_NAO_CONFIGURADA",
-        nome=cfg["pix_nome"], cidade=cfg["pix_cidade"], valor=pedido["total"],
-        txid=pedido["codigo"].replace("-", "")[:25], descricao=f"Pedido {pedido['codigo']}")
-    import urllib.parse
+        nome=cfg["pix_nome"], cidade=cfg["pix_cidade"], valor=pedido["total_pago"],
+        txid=pedido["codigo"].replace("-", "")[:25],
+        descricao=f"Pedido {pedido['codigo']}" + (" + frete" if pedido.get("frete") else ""))
     msg = (f"Oi, GIGI! Fiz o pedido *{pedido['codigo']}* pelo site. "
-           f"Total R$ {pedido['total']:.2f}. Segue o comprovante do PIX em anexo. "
+           f"Total R$ {pedido['total_pago']:.2f}. Segue o comprovante do PIX em anexo. "
            f"{pedido['tipo'].capitalize()}.")
-    wa = f"https://wa.me/{cfg['whatsapp'] or '5500000000000'}?text={urllib.parse.quote(msg)}"
+    if pedido["tipo"] == "entrega" and pedido.get("endereco"):
+        msg += f"\n📍 Entrega: {pedido['endereco_completo']}"
+    wa = wa_link(cfg["whatsapp"] or "5500000000000", msg)
+    # botão de duvida/cancelamento (CDC art. 49): leva ao WhatsApp com codigo e endereco preenchidos
+    msg_cancel = (f"Oi, GIGI! Sobre o pedido *{pedido['codigo']}*: quero cancelar / não recebi. "
+                  f"Meu endereço de entrega: {pedido['endereco_completo'] or 'retirada'}.")
+    wa_cancel = wa_link(cfg["whatsapp"] or "5500000000000", msg_cancel)
     ctx = context_base(request)
     ctx["pedido"] = pedido
     ctx["pix_payload"] = pix_payload
     ctx["whatsapp_url"] = wa
+    ctx["whatsapp_cancel_url"] = wa_cancel
     return templates.TemplateResponse("acompanhar.html", ctx)
 
 
@@ -284,9 +380,13 @@ def admin_pedidos(request: Request):
     pedidos = db.listar_pedidos()
     for p in pedidos:
         p["itens_lista"] = json.loads(p["itens"])
+        p["total_pago"] = db.total_com_frete(p)
+        p["endereco_completo"] = endereco_completo(p)
+        p["wa_aviso"] = wa_link(p["whatsapp"], mensagem_status_cliente(p, p["status"]))
     produtos = db.listar_produtos(ativos_apenas=False)
     ctx = context_base(request)
-    ctx.update({"pedidos": pedidos, "produtos": produtos, "status_opcoes":
+    ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
+                "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
 
@@ -296,7 +396,51 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.mudar_status(codigo.upper(), status)
+    pedido = db.buscar_pedido(codigo.upper())
+    # Aviso ao cliente no WhatsApp cadastrado: se houver API oficial configurada, envia de verdade;
+    # senao, gera o link wa.me pronto (com status + endereco) para o admin abrir e enviar.
+    if pedido:
+        _tentar_enviar_whatsapp_api(pedido, status)
     return RedirectResponse("/admin/pedidos#" + codigo.upper())
+
+
+def _tentar_enviar_whatsapp_api(pedido: dict, status: str) -> None:
+    """Envio automatico via WhatsApp Cloud API, se configurado (WHATSAPP_API_TOKEN + WHATSAPP_PHONE_ID).
+    Sem configuracao, o admin usa o link wa.me exibido na listagem (wa_aviso)."""
+    token = os.getenv("WHATSAPP_API_TOKEN", "").strip()
+    phone_id = os.getenv("WHATSAPP_PHONE_ID", "").strip()
+    if not token or not phone_id:
+        return
+    try:
+        import httpx
+        texto = mensagem_status_cliente(pedido, status)
+        resp = httpx.post(
+            f"https://graph.facebook.com/v20.0/{phone_id}/messages",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"messaging_product": "whatsapp", "to": so_digitos(pedido["whatsapp"]),
+                  "type": "text", "text": {"body": texto}},
+            timeout=15,
+        )
+        print(f"[whatsapp-api] pedido {pedido['codigo']} -> {resp.status_code}")
+    except Exception as e:
+        print(f"[whatsapp-api] erro ignorado: {e}")
+
+
+# ---------- admin: cidades atendidas ----------
+@app.post("/admin/cidades/adicionar")
+def admin_cidade_adicionar(request: Request, nome: str = Form(...)):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.adicionar_cidade(nome)
+    return RedirectResponse("/admin/pedidos#cidades")
+
+
+@app.post("/admin/cidades/{cid}/remover")
+def admin_cidade_remover(request: Request, cid: int):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    db.remover_cidade(cid)
+    return RedirectResponse("/admin/pedidos#cidades")
 
 
 @app.post("/admin/produto/{slug}/estoque")
@@ -319,11 +463,11 @@ def admin_produtos(request: Request):
 @app.post("/admin/produto/novo")
 async def admin_produto_novo(request: Request, nome: str = Form(...), descricao: str = Form(""),
                               preco: float = Form(...), peso: str = Form(""), tag: str = Form(""),
-                              estoque: int = Form(0)):
+                              estoque: int = Form(0), desconto: float = Form(0)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
-                             "peso": peso, "tag": tag, "estoque": estoque})
+                             "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto})
     return RedirectResponse(f"/admin/produtos#{slug}")
 
 
@@ -331,12 +475,12 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
 async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
                                descricao: str = Form(""), preco: float = Form(...),
                                peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ordem: int = Form(0), ativo: str = Form("")):
+                               ordem: int = Form(0), ativo: str = Form(""), desconto: float = Form(0)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
-                                "ativo": ativo == "on"})
+                                "ativo": ativo == "on", "desconto": desconto})
     return RedirectResponse(f"/admin/produtos#{slug}")
 
 

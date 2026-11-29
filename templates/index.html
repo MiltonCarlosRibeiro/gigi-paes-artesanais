@@ -22,7 +22,7 @@
         <em class="font-light italic text-italia-ouro">sai às 6h</em> da manhã.
       </h1>
       <p class="hero-item text-ink-soft text-lg sm:text-xl max-w-xl mb-8 leading-relaxed">
-        Feito à mão por Milton e Camila — fornada às 6h.
+        Feito à mão por Milton — fornada às 6h.
         Peça até {{ cfg.hora_corte }}h e receba na fornada das {{ cfg.hora_fornada }} — casca crocante, miolo macio.
       </p>
       <div class="hero-item flex flex-wrap gap-4">
@@ -62,6 +62,7 @@
     <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Cardápio da fornada</p>
     <h2 class="font-display font-black text-4xl sm:text-6xl mb-4">Escolha seus pães</h2>
     <p class="text-ink-soft max-w-xl mx-auto">Estoque limitado do freezer — quando acaba, acaba. Pedidos até {{ cfg.hora_corte }}h entram na fornada de {{ proxima_fornada }}.</p>
+    <p class="mt-3 inline-block bg-italia-ouro/15 border border-italia-ouro/40 text-ink text-xs font-bold px-4 py-2 rounded-full">🛵 Entrega: valor do pedido + taxa de frete (cotada no WhatsApp) · Retirada: sem frete</p>
   </div>
 
   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" x-data="vitrine()">
@@ -82,12 +83,18 @@
         <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
         <div class="flex items-center justify-between">
           <div>
+            {% if p.tem_desconto %}
+            <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
+            <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>
+            <span class="ml-1 text-[10px] font-bold bg-italia-terracota/10 text-italia-terracota px-1.5 py-0.5 rounded-full">-R$ {{ "%.2f"|format(p.desconto)|replace(".", ",") }}</span>
+            {% else %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
+            {% endif %}
             <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
           </div>
           <button
             @click="adicionar($event)"
-            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco }}" data-foto="{{ p.foto }}"
+            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_efetivo }}" data-foto="{{ p.foto }}"
             class="bg-cream-deep hover:bg-italia-verde hover:text-cream text-ink font-bold text-sm px-4 py-2.5 rounded-full transition-colors"
             {% if p.estoque <= 0 %}disabled class="opacity-40 cursor-not-allowed"{% endif %}>
             {% if p.estoque <= 0 %}Esgotado{% else %}+ Quero{% endif %}
@@ -120,14 +127,14 @@
       <div class="passo bg-cream rounded-3xl p-8 text-center shadow-sm" data-reveal>
         <div class="w-14 h-14 mx-auto mb-5 rounded-full bg-italia-ouro text-ink font-display font-black text-2xl flex items-center justify-center">3</div>
         <h3 class="font-display font-bold text-xl mb-2">Receba na fornada das {{ cfg.hora_fornada }}</h3>
-        <p class="text-ink-soft text-sm">Pedidos até {{ cfg.hora_corte }}h saem às {{ cfg.hora_fornada }} de {{ proxima_fornada }} — casca crocante, miolo macio.</p>
+        <p class="text-ink-soft text-sm">Pedidos até {{ cfg.hora_corte }}h saem às {{ cfg.hora_fornada }} de {{ proxima_fornada }} — crocante por fora, macio por dentro.</p>
       </div>
     </div>
 
     <div class="mt-12 bg-italia-verde text-cream rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-4" data-reveal>
       <div>
-        <h3 class="font-display font-bold text-2xl mb-1">Regra da fornada</h3>
-        <p class="text-cream/80 text-sm">Pedidos feitos até {{ cfg.hora_corte }}h entram na fornada das {{ cfg.hora_fornada }} de {{ proxima_fornada }}. Depois das {{ cfg.hora_corte }}h, seu pedido vai para a fornada seguinte.</p>
+        <h3 class="font-display font-bold text-2xl mb-1">Agende sua fornada para o dia seguinte. Por quê?</h3>
+        <p class="text-cream/80 text-sm">Pedidos até {{ cfg.hora_corte }}h entram na fornada das {{ cfg.hora_fornada }} de {{ proxima_fornada }}. Por quê? Porque o pão pré-assado fica no freezer e é finalizado de manhã bem cedo — assim ele chega na sua porta com casca crocante e miolo macio. Depois das {{ cfg.hora_corte }}h, o pedido vai para a fornada seguinte.</p>
       </div>
       <a href="#vitrine" class="shrink-0 bg-italia-terracota hover:bg-[#9c3826] text-white font-bold px-7 py-3.5 rounded-full transition-colors">Fazer pedido agora</a>
     </div>
@@ -142,13 +149,13 @@
       <h2 class="font-display font-black text-4xl sm:text-5xl mb-5">A paixão da vó Amélia e da mãe Gizá</h2>
       <p class="text-ink-soft leading-relaxed mb-6">
         Milton cresceu na cozinha da vó Amélia (a Melinha) e da mãe Gizá (a Gi) — pães e crustoli — aquela massa frita dourada que perfumava a casa.
-        Ao lado da esposa Camila, transformou essa memória em fornada: pão artesanal saindo às 6h.
+        Ele transformou essa memória em fornada: pão artesanal saindo às 6h.
       </p>
       <a href="/nossa-historia" class="inline-block border-2 border-italia-verde text-italia-verde hover:bg-italia-verde hover:text-cream font-bold px-7 py-3 rounded-full transition-colors">Ler a história completa</a>
     </div>
     <div class="order-1 md:order-2" data-reveal>
       <div class="relative">
-        <img src="/fotos/historia.jpg" onerror="this.src='/static/img/historia.jpg'" alt="Milton e Camila na cozinha"
+        <img src="/fotos/historia.jpg" onerror="this.src='/static/img/historia.jpg'" alt="Milton na cozinha da vó"
              class="rounded-[2.5rem] shadow-2xl w-full object-cover aspect-[4/5]">
         <div class="absolute -bottom-6 -left-6 bg-italia-terracota text-white rounded-2xl px-6 py-4 shadow-xl rotate-[-3deg]">
           <p class="font-display font-black text-2xl">Da vó Amélia</p>
@@ -156,6 +163,20 @@
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ===== ACOMPANHAR PEDIDO ===== -->
+<section id="acompanhar" class="max-w-7xl mx-auto px-5 sm:px-8 pb-8 scroll-mt-24">
+  <div class="bg-white rounded-[2rem] shadow-sm border border-ink/10 p-8 sm:p-10 text-center" data-reveal>
+    <p class="text-italia-terracota font-bold tracking-[0.3em] text-xs uppercase mb-3">Já fez seu pedido?</p>
+    <h2 class="font-display font-black text-3xl sm:text-4xl mb-3">Acompanhe pelo código</h2>
+    <p class="text-ink-soft text-sm mb-6">Digite o código do pedido (ex: <b>GIGI-A1B2</b>) para ver o status, o PIX e falar com a gente no WhatsApp — inclusive para cancelar (direito do consumidor, CDC art. 49).</p>
+    <form action="/acompanhar" method="get" class="flex max-w-md mx-auto gap-2">
+      <input name="codigo" required placeholder="GIGI-XXXX" autocomplete="off"
+             class="flex-1 min-w-0 rounded-full border border-ink/15 bg-cream/60 px-5 py-3.5 font-bold tracking-widest uppercase outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
+      <button class="shrink-0 bg-italia-verde hover:bg-italia-verdeesc text-cream font-bold px-7 py-3.5 rounded-full transition-colors">Consultar</button>
+    </form>
   </div>
 </section>
 

@@ -18,6 +18,16 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "data" / "gigi.db"
 _lock = threading.Lock()
 
+CIDADES_PADRAO = [
+    "Santa Bárbara d'Oeste",
+    "Americana",
+    "Nova Odessa",
+    "Sumaré",
+    "Piracicaba",
+    "Campinas",
+    "Hortolândia",
+]
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS produtos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,7 +39,8 @@ CREATE TABLE IF NOT EXISTS produtos (
     tag TEXT NOT NULL DEFAULT '',
     estoque INTEGER NOT NULL DEFAULT 0,
     ativo INTEGER NOT NULL DEFAULT 1,
-    ordem INTEGER NOT NULL DEFAULT 0
+    ordem INTEGER NOT NULL DEFAULT 0,
+    desconto REAL NOT NULL DEFAULT 0          -- valor em R$ abatido do preco (0 = sem desconto)
 );
 CREATE TABLE IF NOT EXISTS pedidos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,11 +48,15 @@ CREATE TABLE IF NOT EXISTS pedidos (
     nome TEXT NOT NULL,
     whatsapp TEXT NOT NULL,
     tipo TEXT NOT NULL DEFAULT 'entrega',      -- entrega | retirada
+    cidade TEXT NOT NULL DEFAULT '',
     endereco TEXT NOT NULL DEFAULT '',
+    numero TEXT NOT NULL DEFAULT '',
+    complemento TEXT NOT NULL DEFAULT '',
     bairro TEXT NOT NULL DEFAULT '',
     observacao TEXT NOT NULL DEFAULT '',
     itens TEXT NOT NULL,                        -- JSON [{slug,nome,preco,qtd}]
-    total REAL NOT NULL,
+    total REAL NOT NULL,                        -- subtotal dos itens
+    frete REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
     pago_em TEXT,
     criado_em TEXT NOT NULL
@@ -49,6 +64,11 @@ CREATE TABLE IF NOT EXISTS pedidos (
 CREATE TABLE IF NOT EXISTS config (
     chave TEXT PRIMARY KEY,
     valor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cidades (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT UNIQUE NOT NULL,
+    ativa INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS post_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -87,11 +107,36 @@ def conectar() -> sqlite3.Connection:
     return conn
 
 
+def _migrar(conn) -> None:
+    """Adiciona colunas novas em bancos ja existentes (ALTER TABLE nao tem IF NOT EXISTS)."""
+    colunas = {
+        "produtos": [("desconto", "REAL NOT NULL DEFAULT 0")],
+        "pedidos": [
+            ("cidade", "TEXT NOT NULL DEFAULT ''"),
+            ("numero", "TEXT NOT NULL DEFAULT ''"),
+            ("complemento", "TEXT NOT NULL DEFAULT ''"),
+            ("frete", "REAL NOT NULL DEFAULT 0"),
+        ],
+    }
+    for tabela, cols in colunas.items():
+        try:
+            existentes = {r[1] for r in conn.execute(f"PRAGMA table_info({tabela})").fetchall()}
+        except Exception:
+            continue
+        for nome, tipo in cols:
+            if nome not in existentes:
+                try:
+                    conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
+                except Exception:
+                    pass
+
+
 def init_db(seed: bool = True) -> None:
     with _lock:
         conn = conectar()
         try:
             conn.executescript(SCHEMA)
+            _migrar(conn)
             if seed:
                 from produtos import PRODUTOS, CONFIG_PADRAO
                 for p in PRODUTOS:
@@ -104,6 +149,8 @@ def init_db(seed: bool = True) -> None:
                     )
                 for k, v in CONFIG_PADRAO.items():
                     conn.execute("INSERT OR IGNORE INTO config (chave,valor) VALUES (?,?)", (k, v))
+                for c in CIDADES_PADRAO:
+                    conn.execute("INSERT OR IGNORE INTO cidades (nome,ativa) VALUES (?,1)", (c,))
             conn.commit()
         finally:
             conn.close()
@@ -167,11 +214,11 @@ def slugify(texto: str) -> str:
 def criar_produto(p: dict) -> str:
     slug = p.get("slug") or slugify(p["nome"])
     execute(
-        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
-           VALUES (?,?,?,?,?,?,?,1,?)""",
+        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto)
+           VALUES (?,?,?,?,?,?,?,1,?,?)""",
         (slug, p["nome"], p.get("descricao", ""), float(p["preco"]),
          p.get("peso", ""), p.get("tag", ""), int(p.get("estoque", 0)),
-         int(p.get("ordem", 99))),
+         int(p.get("ordem", 99)), float(p.get("desconto", 0) or 0)),
     )
     return slug
 
@@ -187,6 +234,8 @@ def atualizar_produto(slug: str, campos: dict) -> None:
             sets.append(f"{k} = ?"); vals.append(campos[k])
     if "preco" in campos:
         sets.append("preco = ?"); vals.append(float(campos["preco"]))
+    if "desconto" in campos:
+        sets.append("desconto = ?"); vals.append(max(0.0, float(campos["desconto"] or 0)))
     if "estoque" in campos:
         sets.append("estoque = ?"); vals.append(int(campos["estoque"]))
     if "ativo" in campos:
@@ -207,11 +256,12 @@ def novo_codigo_pedido() -> str:
 def criar_pedido(dados: dict) -> dict:
     codigo = novo_codigo_pedido()
     execute(
-        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,endereco,bairro,observacao,itens,total,criado_em)
-           VALUES (?,?,?,?,?,?,?,?,?,?)""",
-        (codigo, dados["nome"], dados["whatsapp"], dados["tipo"], dados.get("endereco", ""),
+        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,cidade,endereco,numero,complemento,bairro,observacao,itens,total,frete,criado_em)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (codigo, dados["nome"], dados["whatsapp"], dados["tipo"], dados.get("cidade", ""),
+         dados.get("endereco", ""), dados.get("numero", ""), dados.get("complemento", ""),
          dados.get("bairro", ""), dados.get("observacao", ""), dados["itens_json"],
-         dados["total"], time.strftime("%Y-%m-%d %H:%M:%S")),
+         dados["total"], float(dados.get("frete", 0) or 0), time.strftime("%Y-%m-%d %H:%M:%S")),
     )
     return buscar_pedido(codigo)
 
@@ -232,6 +282,35 @@ def mudar_status(codigo: str, status: str) -> None:
         execute("UPDATE pedidos SET status=?, pago_em=? WHERE codigo=?", (status, pago_em, codigo))
     else:
         execute("UPDATE pedidos SET status=? WHERE codigo=?", (status, codigo))
+
+
+# ---------- cidades atendidas (entrega) ----------
+
+def listar_cidades(ativas_apenas: bool = True):
+    sql = "SELECT * FROM cidades"
+    if ativas_apenas:
+        sql += " WHERE ativa = 1"
+    sql += " ORDER BY nome"
+    return [dict(r) for r in query(sql)]
+
+
+def adicionar_cidade(nome: str) -> int:
+    nome = (nome or "").strip()
+    if not nome:
+        return 0
+    return execute(
+        "INSERT INTO cidades (nome, ativa) VALUES (?, 1) "
+        "ON CONFLICT(nome) DO UPDATE SET ativa=1",
+        (nome,),
+    )
+
+
+def remover_cidade(cid: int) -> None:
+    execute("UPDATE cidades SET ativa = 0 WHERE id = ?", (cid,))
+
+
+def total_com_frete(pedido: dict) -> float:
+    return round(float(pedido.get("total", 0)) + float(pedido.get("frete", 0) or 0), 2)
 
 
 # ---------- config ----------
