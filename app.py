@@ -448,7 +448,7 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
     if pedido:
         enviado = _tentar_enviar_whatsapp_api(pedido, status)
         db.registrar_aviso(pedido["codigo"], status, "api" if enviado else "link")
-    return RedirectResponse("/admin/pedidos#" + codigo.upper())
+    return RedirectResponse("/admin/pedidos")
 
 
 def _tentar_enviar_whatsapp_api(pedido: dict, status: str) -> bool:
@@ -487,7 +487,7 @@ def admin_cidade_adicionar(request: Request, nome: str = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.adicionar_cidade(nome)
-    return RedirectResponse("/admin/pedidos#cidades")
+    return RedirectResponse("/admin/pedidos")
 
 
 @app.post("/admin/cidades/{cid}/remover")
@@ -495,7 +495,7 @@ def admin_cidade_remover(request: Request, cid: int):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.remover_cidade(cid)
-    return RedirectResponse("/admin/pedidos#cidades")
+    return RedirectResponse("/admin/pedidos")
 
 
 # ---------- admin: calendario de bloqueios (dias sem entrega) ----------
@@ -504,7 +504,7 @@ def admin_bloqueio_adicionar(request: Request, data: str = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.adicionar_bloqueio(data.strip())
-    return RedirectResponse("/admin/pedidos#calendario")
+    return RedirectResponse("/admin/pedidos")
 
 
 @app.post("/admin/bloqueios/{data}/remover")
@@ -512,7 +512,7 @@ def admin_bloqueio_remover(request: Request, data: str):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.remover_bloqueio(data)
-    return RedirectResponse("/admin/pedidos#calendario")
+    return RedirectResponse("/admin/pedidos")
 
 
 # ---------- admin: livro caixa ----------
@@ -627,7 +627,7 @@ def admin_estoque(request: Request, slug: str, estoque: int = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     db.atualizar_estoque(slug, max(0, estoque))
-    return RedirectResponse("/admin/pedidos#estoque")
+    return RedirectResponse("/admin/pedidos")
 
 
 @app.get("/admin/produtos", response_class=HTMLResponse)
@@ -647,7 +647,7 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
         return RedirectResponse("/admin")
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
                              "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto})
-    return RedirectResponse(f"/admin/produtos#{slug}")
+    return RedirectResponse("/admin/produtos")
 
 
 @app.post("/admin/produto/{slug}/editar")
@@ -660,7 +660,7 @@ async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
                                 "ativo": ativo == "on", "desconto": desconto})
-    return RedirectResponse(f"/admin/produtos#{slug}")
+    return RedirectResponse("/admin/produtos")
 
 
 @app.post("/admin/produtos/regerar_imagens")
@@ -670,7 +670,7 @@ def admin_regerar_imagens(request: Request):
         return RedirectResponse("/admin")
     from scripts.gerar_imagens import main as gerar
     gerar()
-    return RedirectResponse("/admin/produtos#imagens")
+    return RedirectResponse("/admin/produtos")
 
 
 @app.post("/admin/produto/{slug}/deletar")
@@ -690,7 +690,7 @@ async def admin_produto_foto(request: Request, slug: str, foto: UploadFile = Fil
     dados = await foto.read()
     img = Image.open(io.BytesIO(dados)).convert("RGB")
     img.save(BASE_DIR / "fotos_produtos" / f"{slug}.jpg", quality=88)
-    return RedirectResponse(f"/admin/produtos#{slug}")
+    return RedirectResponse("/admin/produtos")
 
 
 def _limpar_chave_pix(tipo: str, valor: str) -> str:
@@ -721,7 +721,7 @@ def admin_config(request: Request, pix_tipo: str = Form("aleatoria"), pix_chave:
     if whatsapp.strip():
         db.set_config("whatsapp", so_digitos(whatsapp))
         os.environ["WHATSAPP_NUMERO"] = so_digitos(whatsapp)
-    return RedirectResponse("/admin/pedidos#config")
+    return RedirectResponse("/admin/pedidos")
 
 
 @app.get("/api/health")
