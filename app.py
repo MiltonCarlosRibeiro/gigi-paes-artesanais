@@ -450,7 +450,15 @@ def admin_status_get(request: Request, codigo: str, status: str = ""):
 def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    db.mudar_status(codigo.upper(), status)
+    codigo = codigo.upper()
+    anterior = db.buscar_pedido(codigo)
+    db.mudar_status(codigo, status)
+    # Cancelou? Devolve o estoque dos itens ao freezer (so uma vez)
+    if status == "cancelado" and anterior and anterior["status"] != "cancelado":
+        for item in json.loads(anterior["itens"]):
+            p = db.produto_por_slug(item["slug"])
+            if p:
+                db.atualizar_estoque(item["slug"], p["estoque"] + int(item["qtd"]))
     # Aviso ao cliente no WhatsApp cadastrado, em TODOS os status (inclui cancelado):
     # best-effort — nunca pode derrubar o POST (tela branca). Sem API configurada,
     # o link wa.me fica pronto na listagem (wa_aviso).

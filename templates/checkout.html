@@ -114,7 +114,7 @@
 
         <div class="grid sm:grid-cols-2 gap-5">
           <div>
-            <label class="block text-sm font-bold mb-1.5">{{ 'Data da entrega' if True else '' }}<span x-text="form.tipo==='entrega' ? 'Data da entrega' : 'Data da retirada'"></span></label>
+            <label class="block text-sm font-bold mb-1.5" x-text="form.tipo==='entrega' ? 'Data da entrega' : 'Data da retirada'"></label>
             <input x-model="form.data_entrega" type="date" :min="minData"
                    class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
             <p class="text-xs text-ink-soft mt-1" x-show="bloqueios.length">🚫 Dias sem atendimento: <span x-text="bloqueios.join(', ')"></span></p>
@@ -184,10 +184,12 @@
         <span>Total com frete</span><span x-text="'R$ ' + totalFinal().toFixed(2).replace('.', ',')"></span>
       </div>
 
-      <button type="button" @click="modalEntrega = false"
-              class="w-full bg-italia-verde hover:bg-italia-verdeesc text-cream font-bold py-3.5 rounded-full transition">
-        Prosseguir com esse valor →
+      <button type="button" @click="prosseguir()" :disabled="enviando"
+              class="w-full bg-italia-verde hover:bg-italia-verdeesc disabled:opacity-50 text-cream font-bold py-3.5 rounded-full transition">
+        <span x-show="!enviando">Avançar → gerar PIX do valor completo</span>
+        <span x-show="enviando">Gerando...</span>
       </button>
+      <p class="text-center text-xs text-ink-soft mt-2">Ao avançar, o QR Code sai com <b>produtos + frete</b>.</p>
     </div>
   </div>
 </section>

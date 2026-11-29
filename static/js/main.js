@@ -22,7 +22,8 @@ document.addEventListener('alpine:init', () => {
     setQtd(slug, qtd) {
       const it = this.itens.find(i => i.slug === slug);
       if (!it) return;
-      it.qtd = qtd;
+      const max = it.estoque || Infinity;
+      it.qtd = Math.min(qtd, max);          // nunca passa do estoque disponivel
       if (it.qtd <= 0) this.itens = this.itens.filter(i => i.slug !== slug);
       this._salvar();
     },
@@ -36,7 +37,7 @@ document.addEventListener('alpine:init', () => {
     adicionar(ev) {
       const btn = ev.currentTarget;
       const d = btn.dataset;
-      Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto });
+      Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto, estoque: parseInt(d.estoque || '0') || 0 });
       const antigo = btn.textContent;
       btn.textContent = '✓ Adicionado';
       btn.disabled = true;
@@ -47,8 +48,9 @@ document.addEventListener('alpine:init', () => {
   // lista do drawer
   Alpine.data('carrinhoLista', () => ({
     get itens() { return Alpine.store('cart').itens; },
+    maximo(item) { return item.estoque || Infinity; },
     aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
-    diminuir(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },
+    diminuer(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },
     total() { return Alpine.store('cart').total(); }
   }));
 
@@ -109,12 +111,14 @@ document.addEventListener('alpine:init', () => {
       this.form.tipo = t;
       this.avisoEntrega = '';
       if (t === 'entrega') {
-        // sem endereco nao da pra cotar frete: o endereco vai preenchido na msg do WhatsApp da loja
-        if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
+        // sem endereco nao da pra cotar frete: foca no primeiro campo vazio da entrega
+        const falta = !this.form.cidade ? 'cidade' : (!this.form.endereco ? 'endereco' : (!this.form.numero ? 'numero' : ''));
+        if (falta) {
           this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
           this.$nextTick(() => {
-            const el = document.querySelector('[x-show="form.tipo===\'entrega\'"]');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const sel = falta === 'cidade' ? 'select' : `input[x-model="form.${falta}"]`;
+            const el = document.querySelector(`[x-show="form.tipo==='entrega'"] ${sel}`) || document.querySelector(`[x-show="form.tipo==='entrega'"] input`);
+            if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
           });
           return;
         }
@@ -140,10 +144,22 @@ document.addEventListener('alpine:init', () => {
     async enviar() {
       this.erro = '';
       if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
-      if (this.form.tipo === 'entrega' && (!this.form.cidade || !this.form.endereco || !this.form.numero)) {
-        this.erro = 'Para entrega, preencha cidade, rua e número.';
+      if (this.form.tipo === 'entrega') {
+        if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
+          this.escolherTipo('entrega'); // foca no campo que falta + banner
+          return;
+        }
+        // entrega: abre o modal de contato/cotacao de frete ANTES de finalizar
+        this.abrirModalEntrega();
         return;
       }
+      await this.finalizar();
+    },
+    async prosseguir() {           // botao "Avançar" do modal: gera resumo + QR do valor completo
+      this.modalEntrega = false;
+      await this.finalizar();
+    },
+    async finalizar() {
       if (this.form.data_entrega && this.bloqueios.includes(this.form.data_entrega)) {
         this.erro = 'Não atendemos nessa data. Escolha outra data no calendário.';
         return;
@@ -152,6 +168,7 @@ document.addEventListener('alpine:init', () => {
         this.erro = 'Escolha uma data a partir de amanhã.';
         return;
       }
+      this.erro = '';
       this.enviando = true;
       try {
         const resp = await fetch('/api/pedido', {
@@ -162,7 +179,7 @@ document.addEventListener('alpine:init', () => {
         const data = await resp.json();
         if (!resp.ok) { this.erro = data.erro || 'Não foi possível registrar o pedido.'; this.enviando = false; return; }
         Alpine.store('cart').limpar();
-        window.location.href = data.acompanhar;
+        window.location.href = data.acompanhar;   // tela com QR Code do valor completo (pedido + frete)
       } catch (e) {
         this.erro = 'Falha de conexão. Tente de novo.';
         this.enviando = false;
