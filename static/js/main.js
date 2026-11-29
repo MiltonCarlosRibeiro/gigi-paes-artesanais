@@ -51,6 +51,7 @@ document.addEventListener('alpine:init', () => {
     maximo(item) { return item.estoque || Infinity; },
     aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
     diminuer(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },
+    remover(item) { Alpine.store('cart').setQtd(item.slug, 0); },
     total() { return Alpine.store('cart').total(); }
   }));
 

@@ -15,7 +15,7 @@
     <div class="max-w-3xl">
       <p class="hero-item inline-flex items-center gap-2 bg-cream/90 backdrop-blur px-4 py-2 rounded-full text-xs font-bold tracking-[0.25em] text-italia-verde uppercase mb-6">
         <span class="w-2 h-2 rounded-full bg-italia-terracota animate-pulse"></span>
-        Fornada de {{ proxima_fornada }}
+        Clique em "Quero minha fornada" e faça já seu pedido!
       </p>
       <h1 class="hero-item font-display font-black text-ink text-5xl sm:text-7xl lg:text-8xl leading-[0.95] mb-6">
         Pão de verdade<br>
@@ -94,9 +94,10 @@
           <button
             @click="adicionar($event)"
             data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_efetivo }}" data-foto="{{ p.foto }}" data-estoque="{{ p.estoque }}"
-            class="bg-cream-deep hover:bg-italia-verde hover:text-cream text-ink font-bold text-sm px-4 py-2.5 rounded-full transition-colors"
-            {% if p.estoque <= 0 %}disabled class="opacity-40 cursor-not-allowed"{% endif %}>
-            {% if p.estoque <= 0 %}Esgotado{% else %}+ Quero{% endif %}
+            :disabled="($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0"
+            :class="(($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-italia-verde hover:text-cream'"
+            x-text="{{ p.estoque }} <= 0 ? 'Esgotado' : (($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} ? '✓ No carrinho' : '+ Quero')"
+            class="bg-cream-deep text-ink font-bold text-sm px-4 py-2.5 rounded-full transition-colors">
           </button>
         </div>
       </div>
