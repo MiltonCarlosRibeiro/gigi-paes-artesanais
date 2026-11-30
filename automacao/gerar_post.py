@@ -185,7 +185,8 @@ def gerar() -> tuple[Path, Path, dict]:
     d.text((200, y2), preco_txt, font=fonte_legivel(40), fill=OURO)
     f_cta = fonte_legivel(30)
     cta = "Peça pelo link na bio · SÓ PIX"
-    d.text((S - 80 - d.textlength(cta, font=f_cta), y2 + 10), cta, font=f_cta, fill=CREAM)
+    # recuo de 48px da borda da faixa (longe do raio de 30 do canto)
+    d.text((S - 96 - d.textlength(cta, font=f_cta), y2 + 6), cta, font=f_cta, fill=CREAM)
 
     # selo "artesanal" no canto da foto (com margem de 24px dentro dela)
     f_selo = fonte_legivel(28)
