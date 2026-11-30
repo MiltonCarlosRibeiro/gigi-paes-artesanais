@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
+from gigi_logo import desenhar_logo  # noqa: E402  (logomarca = logo-simbolo.svg)
 STATIC = BASE / "static" / "img"
 PRODUTOS_DIR = STATIC / "produtos"
 PRODUTOS_DIR.mkdir(parents=True, exist_ok=True)
@@ -48,34 +49,8 @@ def gradiente(w: int, h: int, topo, base) -> Image.Image:
 
 
 def desenhar_trigo(img: Image.Image, cx: int, cy: int, escala: float, cor) -> None:
-    """Desenha uma espiga de trigo coesa e simétrica (estilo igual ao logo SVG do header)."""
-    d = ImageDraw.Draw(img)
-    # haste central
-    d.line([(cx, cy + int(48 * escala)), (cx, cy - int(14 * escala))],
-           fill=cor, width=max(2, int(3 * escala)))
-    # grão do topo (vertical)
-    d.ellipse([cx - 3.6*escala, cy - 16*escala, cx + 3.6*escala, cy - 4*escala], fill=cor)
-    # pares de graos simétricos descendo
-    graos = [
-        (-5.5, 2, -28), (5.5, 2, 28),
-        (-6.5, 11, -32), (6.5, 11, 32),
-        (-6.0, 20, -36), (6.0, 20, 36),
-        (-5.0, 29, -40), (5.0, 29, 40),
-    ]
-    for dx, dy, ang in graos:
-        g = Image.new("RGBA", (int(16 * escala), int(30 * escala)), (0, 0, 0, 0))
-        gd = ImageDraw.Draw(g)
-        gd.ellipse([3 * escala, 3 * escala, 13 * escala, 27 * escala], fill=cor + (255,))
-        g = g.rotate(ang, resample=Image.BICUBIC, center=(8 * escala, 15 * escala))
-        img.paste(g, (int(cx + dx * escala - 8 * escala), int(cy + dy * escala - 15 * escala)), g)
-    # folhas terracota na base (curva única coesa)
-    for lado in (-1, 1):
-        folha = Image.new("RGBA", (int(46 * escala), int(34 * escala)), (0, 0, 0, 0))
-        fd = ImageDraw.Draw(folha)
-        fd.polygon([(23 * escala, 32 * escala), (3 * escala, 8 * escala), (43 * escala, 3 * escala)],
-                   fill=TERRACOTA + (255,))
-        folha = folha.rotate(16 * lado, resample=Image.BICUBIC)
-        img.paste(folha, (int(cx + lado * 18 * escala - 23 * escala), int(cy + 30 * escala)), folha)
+    """Desenha a logomarca da GIGI (igual ao logo-simbolo.svg) via gigi_logo."""
+    desenhar_logo(img, cx, cy, escala, cor_graos=cor)
 
 
 def texto_centralizado(d: ImageDraw.ImageDraw, img_w: int, y: int, texto: str,
@@ -106,10 +81,8 @@ def card_produto(slug: str, nome: str, preco: float = 0.0, peso: str = "", tag: 
     W, H = 1200, 900
     img = gradiente(W, H, CREAM, CREAM_DEEP)
     d = ImageDraw.Draw(img)
-    # circulo dourado decorativo
-    d.ellipse([W // 2 - 260, 90, W // 2 + 260, 610], outline=OURO, width=6)
-    # trigo no centro do circulo
-    desenhar_trigo(img, W // 2, 300, 3.2, VERDE)
+    # logomarca (espiga + arco dourado, igual ao logo-simbolo.svg)
+    desenhar_logo(img, W // 2, 330, 4.8, cor_graos=VERDE)
     # nome
     f_nome = fonte(64)
     linhas = wrap(d, nome, f_nome, W - 160)
@@ -151,7 +124,7 @@ def historia_img() -> None:
     img = gradiente(W, H, CREAM_DEEP, (232, 220, 200))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([60, 60, W - 60, H - 60], radius=40, outline=OURO, width=5)
-    desenhar_trigo(img, W // 2 - 180, H // 2 - 40, 4.2, VERDE)
+    desenhar_logo(img, W // 2, H // 2 + 20, 4.2, cor_graos=VERDE)
     f1 = fonte(58)
     texto_centralizado(d, W, 120, "A COZINHA DA VÓ", f1, INK)
     f2 = fonte(34, serif=False)

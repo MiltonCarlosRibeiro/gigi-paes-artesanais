@@ -24,6 +24,7 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 
 from automacao.legendas import legenda_completa  # noqa: E402
+from gigi_logo import desenhar_logo  # noqa: E402  (logomarca = logo-simbolo.svg)
 
 
 def produtos_do_banco() -> list:
@@ -127,13 +128,9 @@ def wrap(d, texto, f, max_w):
 
 
 def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
-    d = ImageDraw.Draw(img)
-    d.line([(cx, cy + int(30 * escala)), (cx, cy - int(8 * escala))], fill=cor, width=max(2, int(2.4 * escala)))
-    for dx, dy, ang in [(0, -13, 0), (-6, -8, -30), (6, -8, 30), (-7, -1, -33), (7, -1, 33), (-6, 6, -36), (6, 6, 36)]:
-        g = Image.new("RGBA", (int(10 * escala), int(18 * escala)), (0, 0, 0, 0))
-        ImageDraw.Draw(g).ellipse([escala, escala, 9 * escala, 17 * escala], fill=cor + (255,))
-        g = g.rotate(ang, resample=Image.BICUBIC)
-        img.paste(g, (int(cx + dx * escala - 5 * escala), int(cy + dy * escala - 9 * escala)), g)
+    """Logomarca da GIGI (espiga igual ao logo-simbolo.svg) — aqui em 'cor'
+    (creme) sobre a faixa verde, com folhas douradas e sem o arco."""
+    desenhar_logo(img, cx, cy, escala, cor_graos=cor, cor_folhas=OURO, com_arco=False)
 
 
 def gerar() -> tuple[Path, Path, dict]:
@@ -169,7 +166,12 @@ def gerar() -> tuple[Path, Path, dict]:
     d.text((170, base_y + 100), preco_txt, font=f_preco, fill=OURO)
     f_cta = fonte_legivel(30)
     cta = "Peça pelo link na bio · SÓ PIX"
-    d.text((S - 48 - d.textlength(cta, font=f_cta), base_y + 66), cta, font=f_cta, fill=CREAM)
+    cta_x = S - 48 - d.textlength(cta, font=f_cta)
+    # se o nome for longo e invadir o canto direito, o CTA desce pra nao sobrepor
+    if 170 + d.textlength(nome, font=f_nome) > cta_x - 30:
+        d.text((cta_x, base_y + 112), cta, font=f_cta, fill=CREAM)
+    else:
+        d.text((cta_x, base_y + 66), cta, font=f_cta, fill=CREAM)
 
     # selo "artesanal" no canto da foto
     f_selo = fonte_legivel(28)
