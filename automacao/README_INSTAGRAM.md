@@ -38,7 +38,7 @@ Bio sugerida (também em `perfil_pronto.md`, pronta pra copiar):
 
 ```
 🍞 Pães artesanais feitos à mão
-👨‍🍳 Milton — receita da vó Amélia e da mãe Gizá
+👨‍👩‍👦 Netos de italianos — receita da vó Amélia e da mãe Gi
 ⏰ Fornada todos os dias às 6h
 💳 Pagamento SOMENTE via PIX (sem taxa de app)
 👇 Faça seu pedido no link abaixo

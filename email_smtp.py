@@ -52,7 +52,7 @@ def notificar_pedido(pedido: dict, itens: list) -> bool:
 FRASES_MOTIVACIONAIS = [
     "Cada pão que sai da nossa fornada carrega um pouco da história da vó Amélia. Obrigado por fazer parte disso! 🥖",
     "Pão de verdade, feito à mão, com a receita de família. Você acabou de escolher algo feito com amor. ❤️",
-    "A fornada das 6h tem um tempero especial: a memória da vó Amélia e a mão do Milton. Aproveite! ✨",
+    "A fornada das 6h tem um tempero especial: a memória da vó Amélia e as mãos carinhosas da nossa família. Aproveite! ✨",
     "Obrigado por apoiar o pequeno produtor! Cada pedido faz a diferença para manter viva essa tradição. 🌾",
 ]
 

@@ -8,7 +8,7 @@ Instagram → Perfil → **Editar perfil** → **Alterar foto do perfil** → es
 ## 2) Bio (copie e cole no campo "Bio")
 ```
 🍞 Pães artesanais feitos à mão
-👨‍🍳 Milton — receita da vó Amélia e da mãe Gizá
+👨‍👩‍👦 Netos de italianos — receita da vó Amélia e da mãe Gi
 ⏰ Fornada às 6h (pedidos até 22h)
 💳 Pagamento SOMENTE via PIX — sem taxa de app
 👇 Cardápio e pedidos no link abaixo
