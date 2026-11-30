@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NPS — GIGI Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Outfit',sans-serif}.fd{font-family:'Fraunces',serif}</style>
+</head>
+<body class="bg-[#FAF6EF] text-[#2B2118] min-h-screen">
+  <header class="bg-[#1A3A29] text-[#FAF6EF] sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/logo-simbolo.svg" class="w-9 h-9">
+        <div><p class="fd font-black text-xl leading-none">GIGI</p><p class="text-[10px] tracking-[0.3em] text-white/60">NPS</p></div>
+      </div>
+      <div class="hidden md:flex gap-3 text-sm">
+        <a href="/admin/pedidos" class="hover:underline">Pedidos</a>
+        <a href="/admin/produtos" class="hover:underline">Produtos</a>
+        <a href="/admin/caixa" class="hover:underline">📒 Livro Caixa</a>
+        <a href="/admin/nps" class="hover:underline font-bold underline">⭐ NPS</a>
+        <a href="/" target="_blank" class="hover:underline">Ver site</a>
+        <a href="/admin/logout" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-semibold">Sair</a>
+      </div>
+      <!-- mobile: menu colapsado (sem NPS no topo mobile) -->
+      <div class="flex md:hidden gap-3 text-sm">
+        <a href="/admin/pedidos" class="hover:underline">Pedidos</a>
+        <a href="/admin/logout" class="bg-white/10 px-3 py-1.5 rounded-full">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 py-8 space-y-8">
+    <section>
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div>
+          <h2 class="fd font-black text-3xl">⭐ NPS — pedidos entregues ({{ entregues|length }})</h2>
+          <p class="text-sm text-ink-soft mt-1">Envie a pesquisa de satisfação (0 a 10) para os clientes dos pedidos já entregues.</p>
+        </div>
+        {% if nps_link_base %}
+        <span class="text-xs bg-green-100 text-green-800 font-bold px-3 py-1.5 rounded-full">🔗 Link NPS configurado: {{ nps_link_base }}</span>
+        {% else %}
+        <span class="text-xs bg-yellow-100 text-yellow-800 font-bold px-3 py-1.5 rounded-full">⚠️ Sem link NPS configurado — configure NPS_LINK_BASE no .env para enviar link direto; senão, envie a pergunta pelo WhatsApp.</span>
+        {% endif %}
+      </div>
+
+      <div class="space-y-4">
+        {% for p in entregues %}
+        <div class="bg-white rounded-2xl shadow-sm p-5 flex flex-wrap items-center gap-4">
+          <span class="fd font-black text-lg">{{ p.codigo }}</span>
+          <span class="text-sm font-semibold">{{ p.nome }}</span>
+          <span class="text-xs text-ink-soft">{{ p.criado_em|br_data }}</span>
+          <a class="text-green-700 underline text-sm" href="https://wa.me/{{ p.whatsapp }}" target="_blank">{{ p.whatsapp }}</a>
+          <span class="text-xs text-ink-soft">R$ {{ "%.2f"|format(p.total_pago)|replace(".", ",") }}</span>
+          <div class="ml-auto flex gap-2 flex-wrap">
+            {% if p.nps_link %}
+            <a href="{{ p.nps_link }}" target="_blank" class="bg-[#C9A227] hover:bg-[#b8931f] text-[#2B2118] text-xs font-bold px-4 py-2 rounded-full">🔗 Abrir link NPS</a>
+            {% endif %}
+            <a href="{{ p.wa_nps }}" target="_blank" class="bg-[#25D366] hover:bg-[#1fb857] text-white text-xs font-bold px-4 py-2 rounded-full">💬 Enviar NPS no WhatsApp</a>
+          </div>
+          <div class="w-full text-xs text-ink-soft mt-1">
+            {% for item in p.itens_lista %}• {{ item.qtd }}× {{ item.nome }}{% if not loop.last %}; {% endif %}{% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <div class="bg-white rounded-2xl p-8 text-center text-ink-soft">
+          <p class="text-4xl mb-3">🥖</p>
+          <p>Nenhum pedido entregue ainda. Quando marcar um pedido como <b>entregue</b>, o telefone do cliente aparece aqui para enviar a pesquisa NPS.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

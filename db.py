@@ -127,6 +127,7 @@ def _migrar(conn) -> None:
             ("frete", "REAL NOT NULL DEFAULT 0"),
             ("data_entrega", "TEXT NOT NULL DEFAULT ''"),
             ("horario_entrega", "TEXT NOT NULL DEFAULT ''"),
+            ("email", "TEXT NOT NULL DEFAULT ''"),
         ],
     }
     for tabela, cols in colunas.items():
@@ -267,13 +268,14 @@ def novo_codigo_pedido() -> str:
 def criar_pedido(dados: dict) -> dict:
     codigo = novo_codigo_pedido()
     execute(
-        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,cidade,endereco,numero,complemento,bairro,observacao,itens,total,frete,data_entrega,horario_entrega,criado_em)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        """INSERT INTO pedidos (codigo,nome,whatsapp,tipo,cidade,endereco,numero,complemento,bairro,observacao,itens,total,frete,data_entrega,horario_entrega,email,criado_em)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (codigo, dados["nome"], dados["whatsapp"], dados["tipo"], dados.get("cidade", ""),
          dados.get("endereco", ""), dados.get("numero", ""), dados.get("complemento", ""),
          dados.get("bairro", ""), dados.get("observacao", ""), dados["itens_json"],
          dados["total"], float(dados.get("frete", 0) or 0),
          dados.get("data_entrega", ""), dados.get("horario_entrega", ""),
+         dados.get("email", ""),
          time.strftime("%Y-%m-%d %H:%M:%S")),
     )
     return buscar_pedido(codigo)

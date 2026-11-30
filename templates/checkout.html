@@ -54,6 +54,12 @@
         </div>
 
         <div>
+          <label class="block text-sm font-bold mb-1.5">E-mail <span class="font-normal text-ink-soft">(opcional — se cadastrar, você recebe o código de rastreio do pedido por e-mail)</span></label>
+          <input x-model="form.email" type="email" placeholder="seu@email.com"
+                 class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
+        </div>
+
+        <div>
           <label class="block text-sm font-bold mb-2">Como vai receber?</label>
           <div class="grid grid-cols-2 gap-3">
             <button type="button" @click="escolherTipo('entrega')"

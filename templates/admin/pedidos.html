@@ -17,6 +17,7 @@
       <div class="flex gap-3 text-sm">
         <a href="/admin/produtos" class="hover:underline">Produtos</a>
         <a href="/admin/caixa" class="hover:underline">📒 Livro Caixa</a>
+        <a href="/admin/nps" class="hover:underline hidden md:inline">⭐ NPS</a>
         <a href="/" target="_blank" class="hover:underline">Ver site</a>
         <a href="/admin/logout" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-semibold">Sair</a>
       </div>
@@ -127,7 +128,26 @@
 
     <!-- ESTOQUE -->
     <section id="estoque">
-      <h2 class="fd font-black text-3xl mb-5">Estoque do freezer (fornada atual)</h2>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 class="fd font-black text-3xl">Estoque do freezer (fornada atual)</h2>
+        <form method="post" action="/admin/produtos/estoque_lote">
+          <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-2.5 rounded-xl text-sm">💾 Salvar todos de uma vez</button>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+            {% for pr in produtos %}
+            <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+              <img src="{{ '/fotos/' + pr.slug + '.jpg' if false else '/static/img/produtos/' + pr.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-12 h-12 rounded-xl object-cover">
+              <div class="flex-1 min-w-0">
+                <p class="font-semibold text-sm truncate">{{ pr.nome }}</p>
+                <input name="estoque_{{ pr.slug }}" type="number" min="0" value="{{ pr.estoque }}"
+                       class="w-full mt-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#234E36]">
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-2.5 rounded-xl text-sm mt-4">💾 Salvar todos de uma vez</button>
+        </form>
+      </div>
+      <p class="text-xs text-ink-soft mb-4">Ou ajuste individualmente:</p>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {% for pr in produtos %}
         <form method="post" action="/admin/produto/{{ pr.slug }}/estoque" class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">

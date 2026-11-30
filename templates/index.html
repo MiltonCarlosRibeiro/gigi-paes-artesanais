@@ -73,7 +73,8 @@
         {% if p.tag %}
         <span class="absolute top-3 left-3 bg-italia-ouro text-ink text-[11px] font-bold px-3 py-1 rounded-full">{{ p.tag }}</span>
         {% endif %}
-        <span class="absolute bottom-3 right-3 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full">{{ p.estoque }} disp.</span>
+        <span class="absolute bottom-3 right-3 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full"
+              x-text="Math.max(0, {{ p.estoque }} - ($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0)) + ' disp.'">{{ p.estoque }} disp.</span>
       </div>
       <div class="p-5 flex flex-col flex-1">
         <div class="flex items-baseline justify-between gap-2 mb-1">

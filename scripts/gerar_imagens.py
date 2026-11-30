@@ -48,29 +48,34 @@ def gradiente(w: int, h: int, topo, base) -> Image.Image:
 
 
 def desenhar_trigo(img: Image.Image, cx: int, cy: int, escala: float, cor) -> None:
-    """Desenha uma espiga de trigo estilizada usando elipses rotacionadas."""
+    """Desenha uma espiga de trigo coesa e simétrica (estilo igual ao logo SVG do header)."""
     d = ImageDraw.Draw(img)
-    # haste
-    d.line([(cx, cy + int(44 * escala)), (cx, cy - int(10 * escala))],
+    # haste central
+    d.line([(cx, cy + int(48 * escala)), (cx, cy - int(14 * escala))],
            fill=cor, width=max(2, int(3 * escala)))
+    # grão do topo (vertical)
+    d.ellipse([cx - 3.6*escala, cy - 16*escala, cx + 3.6*escala, cy - 4*escala], fill=cor)
+    # pares de graos simétricos descendo
     graos = [
-        (0, -18, 0), (-8, -11, -30), (8, -11, 30),
-        (-9, -2, -33), (9, -2, 33), (-8, 7, -36), (8, 7, 36),
+        (-5.5, 2, -28), (5.5, 2, 28),
+        (-6.5, 11, -32), (6.5, 11, 32),
+        (-6.0, 20, -36), (6.0, 20, 36),
+        (-5.0, 29, -40), (5.0, 29, 40),
     ]
     for dx, dy, ang in graos:
-        g = Image.new("RGBA", (int(14 * escala), int(26 * escala)), (0, 0, 0, 0))
+        g = Image.new("RGBA", (int(16 * escala), int(30 * escala)), (0, 0, 0, 0))
         gd = ImageDraw.Draw(g)
-        gd.ellipse([2 * escala, 2 * escala, 12 * escala, 24 * escala], fill=cor + (255,))
-        g = g.rotate(ang, resample=Image.BICUBIC, center=(7 * escala, 13 * escala))
-        img.paste(g, (int(cx + dx * escala - 7 * escala), int(cy + dy * escala - 13 * escala)), g)
-    # folhas na base
+        gd.ellipse([3 * escala, 3 * escala, 13 * escala, 27 * escala], fill=cor + (255,))
+        g = g.rotate(ang, resample=Image.BICUBIC, center=(8 * escala, 15 * escala))
+        img.paste(g, (int(cx + dx * escala - 8 * escala), int(cy + dy * escala - 15 * escala)), g)
+    # folhas terracota na base (curva única coesa)
     for lado in (-1, 1):
-        folha = Image.new("RGBA", (int(40 * escala), int(30 * escala)), (0, 0, 0, 0))
+        folha = Image.new("RGBA", (int(46 * escala), int(34 * escala)), (0, 0, 0, 0))
         fd = ImageDraw.Draw(folha)
-        fd.polygon([(20 * escala, 28 * escala), (2 * escala, 6 * escala), (38 * escala, 2 * escala)],
+        fd.polygon([(23 * escala, 32 * escala), (3 * escala, 8 * escala), (43 * escala, 3 * escala)],
                    fill=TERRACOTA + (255,))
-        folha = folha.rotate(18 * lado, resample=Image.BICUBIC)
-        img.paste(folha, (int(cx + lado * 16 * escala), int(cy + 26 * escala)), folha)
+        folha = folha.rotate(16 * lado, resample=Image.BICUBIC)
+        img.paste(folha, (int(cx + lado * 18 * escala - 23 * escala), int(cy + 30 * escala)), folha)
 
 
 def texto_centralizado(d: ImageDraw.ImageDraw, img_w: int, y: int, texto: str,

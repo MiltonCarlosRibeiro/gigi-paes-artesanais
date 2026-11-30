@@ -162,9 +162,15 @@ def mensagem_status_cliente(pedido: dict, status: str) -> str:
         msg += f"\n📍 Entrega: {endereco_completo(pedido)}"
     if status == "saiu_para_entrega":
         msg += "\nSeu pão saiu quentinho da fornada, chega já já!"
+    if status == "entregue":
+        msg += "\n🥖 Obrigado por escolher a GIGI! Esperamos que tenha gostado. Avalie nosso trabalho respondendo nossa pesquisa rápida de satisfação. 😊"
     if status == "cancelado":
         msg += "\nPedido cancelado. Se já pagou, o estorno do PIX é feito em seguida (CDC art. 49)."
-    msg += "\nDúvida ou quer cancelar? Responde aqui."
+    # frase de dúvida/cancelar só aparece quando o pedido ainda pode ser cancelado
+    if status not in ("entregue", "cancelado"):
+        msg += "\nDúvida ou quer cancelar? Responde aqui."
+    else:
+        msg += "\nDúvida? Responde aqui."
     return msg
 
 
@@ -242,6 +248,7 @@ async def api_pedido(request: Request):
     body = await request.json()
     nome = (body.get("nome") or "").strip()
     whatsapp = so_digitos(body.get("whatsapp") or "")
+    email = (body.get("email") or "").strip()
     tipo = body.get("tipo") or "entrega"
     cidade = (body.get("cidade") or "").strip()
     endereco = (body.get("endereco") or "").strip()
@@ -298,7 +305,7 @@ async def api_pedido(request: Request):
     total = round(total, 2)
     total_pago = round(total + frete, 2)
     pedido = db.criar_pedido({
-        "nome": nome, "whatsapp": whatsapp, "tipo": tipo, "cidade": cidade,
+        "nome": nome, "whatsapp": whatsapp, "email": email, "tipo": tipo, "cidade": cidade,
         "endereco": endereco, "numero": numero, "complemento": complemento,
         "bairro": bairro, "observacao": observacao,
         "itens_json": json.dumps(detalhes, ensure_ascii=False), "total": total, "frete": frete,
@@ -315,6 +322,16 @@ async def api_pedido(request: Request):
         email_smtp.notificar_pedido(pedido, detalhes)
     except Exception as e:
         print(f"[email] erro ignorado: {e}")
+
+    # envia e-mail de rastreio para o cliente (se cadastrou e-mail)
+    if email:
+        try:
+            pedido_completo = db.buscar_pedido(codigo)
+            pedido_completo["endereco_completo"] = endereco_completo(pedido_completo)
+            pedido_completo["total_pago"] = db.total_com_frete(pedido_completo)
+            email_smtp.enviar_rastreio_cliente(pedido_completo, detalhes)
+        except Exception as e:
+            print(f"[email-rastreio] erro ignorado: {e}")
 
     cfg = config_site()
     payload = pix.gerar_payload_pix(
@@ -393,11 +410,22 @@ def acompanhar(request: Request, codigo: str):
     msg_cancel = (f"Oi, GIGI! Sobre o pedido *{pedido['codigo']}*: quero cancelar / não recebi. "
                   f"Meu endereço de entrega: {pedido['endereco_completo'] or 'retirada'}.")
     wa_cancel = wa_link(cfg["whatsapp"] or "5500000000000", msg_cancel)
+    # NPS: link para pesquisa de satisfação (quando entregue)
+    nps_base = os.getenv("NPS_LINK_BASE", "").rstrip("/")
+    if nps_base:
+        msg_nps = (f"Oi, {pedido['nome']}! 🥖 Que bom que seu pedido *{pedido['codigo']}* chegou! "
+                   f"De 0 a 10, quanto você recomendaria a GIGI Pães Artesanais? "
+                   f"Responda aqui: {nps_base}?pedido={pedido['codigo']}")
+    else:
+        msg_nps = (f"Oi, {pedido['nome']}! 🥖 Que bom que seu pedido *{pedido['codigo']}* chegou! "
+                   f"De 0 a 10, quanto você recomendaria a GIGI Pães Artesanais para um amigo? 😊")
+    wa_nps = wa_link(pedido["whatsapp"], msg_nps)
     ctx = context_base(request)
     ctx["pedido"] = pedido
     ctx["pix_payload"] = pix_payload
     ctx["whatsapp_url"] = wa
     ctx["whatsapp_cancel_url"] = wa_cancel
+    ctx["whatsapp_nps_url"] = wa_nps
     return templates.TemplateResponse("acompanhar.html", ctx)
 
 
@@ -565,6 +593,47 @@ def admin_caixa(request: Request, mes: str = "", ano: str = ""):
     return templates.TemplateResponse("admin/caixa.html", ctx)
 
 
+# ---------- admin: NPS (pedidos entregues) ----------
+NPS_LINK_BASE = os.getenv("NPS_LINK_BASE", "").rstrip("/")
+
+
+def nps_link_para(codigo: str) -> str:
+    """Link de pesquisa NPS para o cliente. Se NPS_LINK_BASE configurado, usa ele;
+    senao, gera link wa.me pedindo a nota de 0 a 10."""
+    if NPS_LINK_BASE:
+        return f"{NPS_LINK_BASE}?pedido={codigo}"
+    return ""  # fallback: wa.me manual
+
+
+@app.get("/admin/nps", response_class=HTMLResponse)
+def admin_nps(request: Request):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    pedidos = db.listar_pedidos(limit=2000)
+    entregues = []
+    for p in pedidos:
+        if p["status"] == "entregue":
+            p["itens_lista"] = json.loads(p["itens"])
+            p["total_pago"] = db.total_com_frete(p)
+            p["endereco_completo"] = endereco_completo(p)
+            # link NPS: se NPS_LINK_BASE configurado, link direto; senao, wa.me com pedido de nota
+            if NPS_LINK_BASE:
+                p["nps_link"] = f"{NPS_LINK_BASE}?pedido={p['codigo']}"
+                msg_nps = (f"Oi, {p['nome']}! 🥖 Que bom que seu pedido *{p['codigo']}* chegou! "
+                           f"De 0 a 10, quanto você recomendaria a GIGI Pães Artesanais para um amigo? "
+                           f"Responda aqui: {p['nps_link']}")
+            else:
+                p["nps_link"] = ""
+                msg_nps = (f"Oi, {p['nome']}! 🥖 Que bom que seu pedido *{p['codigo']}* chegou! "
+                           f"De 0 a 10, quanto você recomendaria a GIGI Pães Artesanais para um amigo? "
+                           f"Responde aqui rapidinho! 😊")
+            p["wa_nps"] = wa_link(p["whatsapp"], msg_nps)
+            entregues.append(p)
+    ctx = context_base(request)
+    ctx.update({"entregues": entregues, "nps_link_base": NPS_LINK_BASE})
+    return templates.TemplateResponse("admin/nps.html", ctx)
+
+
 @app.get("/admin/caixa/exportar")
 def admin_caixa_exportar(request: Request, mes: str = "", ano: str = ""):
     if not admin_logado(request):
@@ -657,6 +726,23 @@ def admin_estoque(request: Request, slug: str, estoque: int = Form(...)):
         return RedirectResponse("/admin")
     db.atualizar_estoque(slug, max(0, estoque))
     return RedirectResponse("/admin/pedidos")
+
+
+@app.post("/admin/produtos/estoque_lote")
+async def admin_estoque_lote(request: Request):
+    """Salva o estoque de TODOS os produtos de uma vez (formato: estoque_<slug>=N)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    form = await request.form()
+    for chave, valor in form.items():
+        if chave.startswith("estoque_"):
+            slug = chave[len("estoque_"):]
+            try:
+                novo = max(0, int(valor))
+            except (ValueError, TypeError):
+                novo = 0
+            db.atualizar_estoque(slug, novo)
+    return RedirectResponse("/admin/pedidos#estoque")
 
 
 @app.get("/admin/produtos", response_class=HTMLResponse)

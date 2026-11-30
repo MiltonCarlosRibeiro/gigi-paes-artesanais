@@ -57,10 +57,10 @@ document.addEventListener('alpine:init', () => {
 
   // página de checkout
   Alpine.data('checkoutPage', () => ({
-    form: { nome: '', whatsapp: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0, data_entrega: '', horario_entrega: '' },
+    form: { nome: '', whatsapp: '', email: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0, data_entrega: '', horario_entrega: '' },
     cidades: [],
     bloqueios: [],
-    get minData() { const d = new Date(Date.now() + 86400000); return d.toISOString().slice(0, 10); },
+    get minData() { const d = new Date(Date.now() + (new Date().getHours() >= 22 ? 2 : 1) * 86400000); return d.toISOString().slice(0, 10); },
     erro: '',
     enviando: false,
     modalEntrega: false,
@@ -113,13 +113,17 @@ document.addEventListener('alpine:init', () => {
     },
     montarDatas() {
       // proximos 14 dias a partir de amanha, pulando os dias bloqueados (o cliente so ve datas livres)
+      // Regra do corte: depois das 22h, "amanha" NAO aparece — o pedido vai para a fornada seguinte
+      const agora = new Date();
+      const HORA_CORTE = 22;
+      const startOffset = (agora.getHours() >= HORA_CORTE) ? 2 : 1; // depois das 22h pula o amanha
       const lista = [];
       const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-      for (let i = 1; i <= 14; i++) {
+      for (let i = startOffset; i <= 14; i++) {
         const d = new Date(Date.now() + i * 86400000);
         const valor = d.toISOString().slice(0, 10);
         if (this.bloqueios.includes(valor)) continue;
-        const rotulo = `${nomes[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` + (i === 1 ? ' (amanhã)' : '');
+        const rotulo = `${nomes[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` + (i === 1 ? ' (amanhã)' : (i === 2 && startOffset === 2 ? ' (depois de amanhã)' : ''));
         lista.push({ valor, rotulo });
       }
       this.datasDisponiveis = lista;

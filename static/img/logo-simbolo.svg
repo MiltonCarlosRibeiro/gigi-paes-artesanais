@@ -1,20 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- arco dourado (sol da nonna) -->
   <circle cx="32" cy="32" r="29" fill="none" stroke="#C9A227" stroke-width="2" stroke-dasharray="136 46" stroke-linecap="round" transform="rotate(-45 32 32)"/>
-  <!-- espiga de trigo -->
+  <!-- espiga de trigo coesa: haste central + graos em pares simétricos + folhas na base -->
   <g>
-    <path d="M32 56 V24" stroke="#234E36" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <!-- haste -->
+    <path d="M32 58 V14" stroke="#234E36" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <!-- grão do topo (vertical) -->
+    <ellipse cx="32" cy="10" rx="3.6" ry="6" fill="#234E36"/>
+    <!-- pares de graos descendo, angulo crescente -->
     <g fill="#234E36">
-      <ellipse cx="32" cy="13" rx="3.4" ry="6.5"/>
-      <ellipse cx="24.5" cy="21" rx="3" ry="6.6" transform="rotate(-30 24.5 21)"/>
-      <ellipse cx="39.5" cy="21" rx="3" ry="6.6" transform="rotate(30 39.5 21)"/>
-      <ellipse cx="23.5" cy="30" rx="3" ry="6.6" transform="rotate(-33 23.5 30)"/>
-      <ellipse cx="40.5" cy="30" rx="3" ry="6.6" transform="rotate(33 40.5 30)"/>
-      <ellipse cx="24" cy="39" rx="3" ry="6.4" transform="rotate(-36 24 39)"/>
-      <ellipse cx="40" cy="39" rx="3" ry="6.4" transform="rotate(36 40 39)"/>
+      <ellipse cx="26.5" cy="18" rx="3.1" ry="6.2" transform="rotate(-28 26.5 18)"/>
+      <ellipse cx="37.5" cy="18" rx="3.1" ry="6.2" transform="rotate(28 37.5 18)"/>
+      <ellipse cx="25.5" cy="27" rx="3.1" ry="6.2" transform="rotate(-32 25.5 27)"/>
+      <ellipse cx="38.5" cy="27" rx="3.1" ry="6.2" transform="rotate(32 38.5 27)"/>
+      <ellipse cx="26" cy="36" rx="3" ry="6" transform="rotate(-36 26 36)"/>
+      <ellipse cx="38" cy="36" rx="3" ry="6" transform="rotate(36 38 36)"/>
+      <ellipse cx="27" cy="45" rx="2.9" ry="5.8" transform="rotate(-40 27 45)"/>
+      <ellipse cx="37" cy="45" rx="2.9" ry="5.8" transform="rotate(40 37 45)"/>
     </g>
-    <!-- folha terracota -->
-    <path d="M32 52 C 23 48, 18.5 41, 18 33.5 C 26.5 37, 31 44, 32 52 Z" fill="#B4432F"/>
-    <path d="M32 52 C 41 48, 45.5 41, 46 33.5 C 37.5 37, 33 44, 32 52 Z" fill="#B4432F" opacity="0.85"/>
+    <!-- arestas (pequenas linhas saindo dos graos) -->
+    <g stroke="#234E36" stroke-width="1" stroke-linecap="round" opacity="0.7">
+      <line x1="24" y1="14" x2="20" y2="8"/>
+      <line x1="40" y1="14" x2="44" y2="8"/>
+      <line x1="23" y1="23" x2="19" y2="18"/>
+      <line x1="41" y1="23" x2="45" y2="18"/>
+    </g>
+    <!-- folhas terracota na base (curva única e coesa) -->
+    <path d="M32 54 C 24 51, 19 45, 18.5 38 C 26 41, 30.5 47, 32 54 Z" fill="#B4432F"/>
+    <path d="M32 54 C 40 51, 45 45, 45.5 38 C 38 41, 33.5 47, 32 54 Z" fill="#B4432F" opacity="0.85"/>
   </g>
 </svg>
