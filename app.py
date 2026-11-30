@@ -490,6 +490,93 @@ def admin_recibo(request: Request, codigo: str):
     return templates.TemplateResponse("recibo.html", ctx)
 
 
+# ---------- admin: posts do Instagram (gerar / baixar / deletar) ----------
+OUT_POSTS = BASE_DIR / "automacao" / "out"
+
+
+def _arquivo_post_seguro(nome: str):
+    """Só permite arquivos simples dentro de automacao/out (sem path traversal)."""
+    nome = os.path.basename((nome or "").strip())
+    caminho = OUT_POSTS / nome
+    if caminho.is_file() and caminho.parent == OUT_POSTS and nome != "rotacao.txt":
+        return caminho
+    return None
+
+
+@app.get("/admin/posts", response_class=HTMLResponse)
+def admin_posts(request: Request):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    arquivos = []
+    if OUT_POSTS.exists():
+        for f in sorted(OUT_POSTS.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
+            if (not f.is_file() or f.name == "rotacao.txt"
+                    or f.suffix.lower() not in (".jpg", ".jpeg", ".png", ".txt")):
+                continue
+            st = f.stat()
+            arquivos.append({
+                "nome": f.name,
+                "eh_imagem": f.suffix.lower() in (".jpg", ".jpeg", ".png"),
+                "tamanho": f"{st.st_size / 1024:.0f} KB",
+                "quando": time.strftime("%d/%m/%Y %H:%M", time.localtime(st.st_mtime)),
+                "conteudo": (f.read_text(encoding="utf-8", errors="ignore")[:1500]
+                             if f.suffix.lower() == ".txt" else ""),
+            })
+    ctx = context_base(request)
+    ctx.update({"arquivos": arquivos,
+                "gerado": request.query_params.get("ok") == "1",
+                "erro": request.query_params.get("erro") == "1"})
+    return templates.TemplateResponse("admin/posts.html", ctx)
+
+
+@app.post("/admin/posts/gerar")
+def admin_posts_gerar(request: Request):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    try:
+        from automacao.gerar_post import gerar
+        gerar()
+    except Exception as e:
+        print(f"[posts] erro ao gerar: {e}")
+        return RedirectResponse("/admin/posts?erro=1")
+    return RedirectResponse("/admin/posts?ok=1")
+
+
+@app.get("/admin/posts/ver")
+def admin_posts_ver(request: Request, arquivo: str = ""):
+    """Serve o arquivo inline (thumbnail da imagem no admin)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    caminho = _arquivo_post_seguro(arquivo)
+    if not caminho:
+        return FileResponse(BASE_DIR / "static" / "img" / "favicon.svg",
+                            media_type="image/svg+xml")
+    return FileResponse(caminho, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/admin/posts/download")
+def admin_posts_download(request: Request, arquivo: str = ""):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    caminho = _arquivo_post_seguro(arquivo)
+    if not caminho:
+        return RedirectResponse("/admin/posts")
+    return FileResponse(caminho, filename=caminho.name)
+
+
+@app.post("/admin/posts/deletar")
+def admin_posts_deletar(request: Request, arquivo: str = Form("")):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    caminho = _arquivo_post_seguro(arquivo)
+    if caminho:
+        try:
+            caminho.unlink()
+        except OSError:
+            pass
+    return RedirectResponse("/admin/posts")
+
+
 # ---------- admin ----------
 @app.get("/admin", response_class=HTMLResponse)
 def admin_home(request: Request):

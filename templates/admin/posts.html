@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posts Instagram — GIGI Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Outfit',sans-serif}.fd{font-family:'Fraunces',serif}</style>
+</head>
+<body class="bg-[#FAF6EF] text-[#2B2118] min-h-screen">
+  <header class="bg-[#1A3A29] text-[#FAF6EF] sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/logo-simbolo.svg" class="w-9 h-9">
+        <div><p class="fd font-black text-xl leading-none">GIGI</p><p class="text-[10px] tracking-[0.3em] text-white/60">POSTS INSTAGRAM</p></div>
+      </div>
+      <div class="flex flex-wrap gap-3 text-sm">
+        <a href="/admin" class="hover:underline">Pedidos</a>
+        <a href="/admin/produtos" class="hover:underline">Produtos</a>
+        <a href="/admin/caixa" class="hover:underline">📒 Caixa</a>
+        <a href="/admin/nps" class="hover:underline hidden md:inline">⭐ NPS</a>
+        <a href="/admin/posts" class="font-bold underline">🎨 Posts</a>
+        <a href="/" target="_blank" class="hover:underline">Ver site</a>
+        <a href="/admin/logout" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-semibold">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 py-8 space-y-6">
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="fd font-black text-3xl">🎨 Posts do Instagram</h2>
+        <p class="text-sm text-[#6b6155] mt-1">Gera imagem 1080×1080 + legenda pronta (rotação automática entre os produtos).</p>
+      </div>
+      <form method="post" action="/admin/posts/gerar">
+        <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">✨ Gerar novo post</button>
+      </form>
+    </div>
+
+    {% if gerado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post gerado com sucesso — baixe a imagem e a legenda abaixo.</p>{% endif %}
+    {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao gerar o post (veja os logs do servidor).</p>{% endif %}
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for a in arquivos %}
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        {% if a.eh_imagem %}
+          <a href="/admin/posts/ver?arquivo={{ a.nome|urlencode }}" target="_blank">
+            <img src="/admin/posts/ver?arquivo={{ a.nome|urlencode }}" class="w-full aspect-square object-cover" alt="{{ a.nome }}">
+          </a>
+        {% else %}
+          <details class="p-4 bg-[#FAF6EF] flex-1">
+            <summary class="cursor-pointer font-bold text-sm">📄 {{ a.nome }}</summary>
+            <pre id="txt-{{ loop.index }}" class="whitespace-pre-wrap text-xs text-[#4a4034] mt-2 max-h-64 overflow-auto">{{ a.conteudo }}</pre>
+          </details>
+        {% endif %}
+        <div class="p-4 space-y-2 border-t border-black/5">
+          <p class="text-[11px] text-[#6b6155] truncate">{{ a.nome }} · {{ a.tamanho }} · {{ a.quando }}</p>
+          <div class="flex flex-wrap gap-2">
+            {% if a.eh_imagem %}
+              <a href="/admin/posts/download?arquivo={{ a.nome|urlencode }}"
+                 class="text-xs font-bold px-3 py-2 rounded-full bg-[#234E36] text-white hover:bg-[#1A3A29] transition-colors">⬇️ Baixar imagem</a>
+            {% else %}
+              <button onclick="copiar('txt-{{ loop.index }}', this)"
+                      class="text-xs font-bold px-3 py-2 rounded-full bg-[#234E36] text-white hover:bg-[#1A3A29] transition-colors">📋 Copiar legenda</button>
+              <a href="/admin/posts/download?arquivo={{ a.nome|urlencode }}"
+                 class="text-xs font-bold px-3 py-2 rounded-full border border-[#234E36] text-[#234E36] hover:bg-[#234E36]/10 transition-colors">⬇️ Baixar</a>
+            {% endif %}
+            <form method="post" action="/admin/posts/deletar"
+                  onsubmit="return confirm('Deletar {{ a.nome }}?\n\nUse quando o valor/produto mudou — depois gere um novo.')">
+              <input type="hidden" name="arquivo" value="{{ a.nome }}">
+              <button class="text-xs font-bold px-3 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 transition-colors">🗑️ Deletar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% else %}
+        <p class="text-[#6b6156]">Nenhum post ainda — clique em <b>✨ Gerar novo post</b> acima.</p>
+      {% endfor %}
+    </div>
+
+    <p class="text-xs text-[#8a8070]">💡 No Render free os arquivos são temporários (somem a cada deploy) — baixe os que quiser guardar. Quando o valor ou o produto mudar no admin, delete o post antigo e gere um novo: o preço sai sempre do banco.</p>
+  </main>
+
+  <script>
+    function copiar(id, btn) {
+      const txt = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        const antigo = btn.textContent;
+        btn.textContent = '✅ Copiada!';
+        setTimeout(() => { btn.textContent = antigo; }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
