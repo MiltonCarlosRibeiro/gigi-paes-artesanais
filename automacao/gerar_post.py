@@ -91,12 +91,23 @@ def rotacao() -> int:
         return nxt
 
 
-def foto_do_produto(slug: str) -> Path:
+def foto_post(slug: str, w: int, h: int) -> Image.Image:
+    """Foto real (fotos_produtos) se existir; senao, arte limpa com a logomarca
+    (sem nome nem marca duplicados — o texto fica só na faixa de baixo)."""
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
         p = BASE / "fotos_produtos" / f"{slug}{ext}"
         if p.exists():
-            return p
-    return BASE / "static" / "img" / "produtos" / f"{slug}.jpg"
+            return Image.open(p).convert("RGB").resize((w, h))
+    # arte limpa: gradiente creme suave + logomarca central
+    img = Image.new("RGB", (w, h), CREAM)
+    dd = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / max(1, h - 1)
+        cor = tuple(int(CREAM[i] + (238 - CREAM[i]) * t * 0.55) for i in range(3))
+        dd.line([(0, y), (w, y)], fill=cor)
+    esc = (min(w, h) * 0.30) / 29  # arco com ~30% da menor dimensão (com respiro)
+    desenhar_logo(img, w // 2, h // 2, esc)
+    return img
 
 
 def arredondar(img: Image.Image, raio: int) -> Image.Image:
@@ -146,39 +157,42 @@ def gerar() -> tuple[Path, Path, dict]:
     d.rectangle([18, 18, S - 18, S - 18], outline=OURO, width=4)
 
     # foto do produto (parte de cima, com respiro)
-    foto = Image.open(foto_do_produto(slug)).convert("RGB")
-    foto = foto.resize((S - 96, int((S - 96) * 0.82)))
+    fw, fh = S - 96, int((S - 96) * 0.74)
+    foto = foto_post(slug, fw, fh)
     foto = arredondar(foto, 36).convert("RGB")
     img.paste(foto, (48, 48))
 
-    # faixa inferior
-    base_y = 48 + foto.size[1] + 26
+    # faixa inferior — mais alta, com respiro nas laterais e entre as linhas
+    base_y = 48 + fh + 24
+    faixa_h = S - 48 - base_y
     d.rounded_rectangle([48, base_y, S - 48, S - 48], radius=30, fill=VERDE)
-    # trigo + nome
-    desenhar_trigo_pequeno(img, 108, base_y + 78, 1.15, CREAM)
-    f_nome = fonte(52)
+    cy_faixa = base_y + faixa_h // 2
+
+    # espiguinha da marca, centrada verticalmente na faixa
+    desenhar_trigo_pequeno(img, 124, cy_faixa, 2.0, CREAM)
+
+    # linha 1: nome (com 48px de folga à direita)
     nome = produto["nome"]
-    if d.textlength(nome, font=f_nome) > S - 260:
+    f_nome = fonte(52)
+    if d.textlength(nome, font=f_nome) > (S - 48) - 200 - 48:
         f_nome = fonte(42)
-    d.text((170, base_y + 34), nome, font=f_nome, fill=CREAM)
-    f_preco = fonte_legivel(44)
+    d.text((200, base_y + 26), nome, font=f_nome, fill=CREAM)
+
+    # linha 2: preço à esquerda + CTA à direita, na MESMA linha
+    # (a linha do nome termina antes desta — nunca há sobreposição)
+    y2 = base_y + 112
     preco_txt = f"R$ {produto['preco']:.2f}".replace(".", ",")
-    d.text((170, base_y + 100), preco_txt, font=f_preco, fill=OURO)
+    d.text((200, y2), preco_txt, font=fonte_legivel(40), fill=OURO)
     f_cta = fonte_legivel(30)
     cta = "Peça pelo link na bio · SÓ PIX"
-    cta_x = S - 48 - d.textlength(cta, font=f_cta)
-    # se o nome for longo e invadir o canto direito, o CTA desce pra nao sobrepor
-    if 170 + d.textlength(nome, font=f_nome) > cta_x - 30:
-        d.text((cta_x, base_y + 112), cta, font=f_cta, fill=CREAM)
-    else:
-        d.text((cta_x, base_y + 66), cta, font=f_cta, fill=CREAM)
+    d.text((S - 80 - d.textlength(cta, font=f_cta), y2 + 10), cta, font=f_cta, fill=CREAM)
 
-    # selo "artesanal" no canto da foto
+    # selo "artesanal" no canto da foto (com margem de 24px dentro dela)
     f_selo = fonte_legivel(28)
     selo = "100% ARTESANAL"
     sw = d.textlength(selo, font=f_selo) + 36
-    d.rounded_rectangle([S - 48 - sw, 72, S - 48, 122], radius=25, fill=TERRACOTA)
-    d.text((S - 48 - sw + 18, 82), selo, font=f_selo, fill=(255, 255, 255))
+    d.rounded_rectangle([S - 48 - 24 - sw, 72, S - 48 - 24, 122], radius=25, fill=TERRACOTA)
+    d.text((S - 48 - 24 - sw + 18, 82), selo, font=f_selo, fill=(255, 255, 255))
 
     hoje = time.strftime("%Y%m%d")
     img_path = OUT / f"post_{hoje}.jpg"
