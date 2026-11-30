@@ -54,6 +54,12 @@ def _br_data(s: str) -> str:
         return f"{s[8:10]}/{s[5:7]}/{s[0:4]}" + s[10:]
     return s
 templates.env.filters["br_data"] = _br_data
+
+
+def _brl(v) -> str:
+    """14.0 -> '14,00' (moeda BR)."""
+    return f"{float(v or 0):.2f}".replace(".", ",")
+templates.env.filters["brl"] = _brl
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.mount("/fotos", StaticFiles(directory=str(BASE_DIR / "fotos_produtos")), name="fotos")
 
@@ -427,6 +433,61 @@ def acompanhar(request: Request, codigo: str):
     ctx["whatsapp_cancel_url"] = wa_cancel
     ctx["whatsapp_nps_url"] = wa_nps
     return templates.TemplateResponse("acompanhar.html", ctx)
+
+
+# ---------- recibo 80mm (impressora termica) ----------
+def _contexto_recibo(request: Request, codigo: str):
+    pedido = db.buscar_pedido(codigo.upper())
+    if not pedido:
+        return None
+    pedido["itens_lista"] = json.loads(pedido["itens"])
+    pedido["subtotal"] = float(pedido["total"])
+    pedido["frete"] = float(pedido.get("frete", 0) or 0)
+    pedido["total_pago"] = db.total_com_frete(pedido)
+    pedido["endereco_completo"] = endereco_completo(pedido)
+    cfg = config_site()
+    base = (os.getenv("SITE_URL", "").rstrip("/") or str(request.base_url).rstrip("/"))
+    pedido["recibo_url"] = f"{base}/recibo/{pedido['codigo']}"
+    return pedido, cfg, base
+
+
+@app.get("/recibo/{codigo}", response_class=HTMLResponse)
+def recibo_publico(request: Request, codigo: str):
+    """Recibo publico (link enviado ao cliente no WhatsApp). Mesma pagina do admin, sem a barra de acoes."""
+    ctx_rec = _contexto_recibo(request, codigo)
+    if not ctx_rec:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    pedido, cfg, _base = ctx_rec
+    ctx = context_base(request)
+    ctx.update({
+        "pedido": pedido,
+        "admin_view": False,
+        "wa_recibo": "",
+        "tel_fmt": mascara_whatsapp(cfg.get("whatsapp", "")),
+    })
+    return templates.TemplateResponse("recibo.html", ctx)
+
+
+@app.get("/admin/pedido/{codigo}/recibo", response_class=HTMLResponse)
+def admin_recibo(request: Request, codigo: str):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    ctx_rec = _contexto_recibo(request, codigo)
+    if not ctx_rec:
+        return RedirectResponse("/admin/pedidos")
+    pedido, cfg, _base = ctx_rec
+    msg = (f"Oi, {pedido['nome']}! 🥖 Aqui está o recibo do seu pedido *{pedido['codigo']}*:\n"
+           f"{pedido['recibo_url']}\n"
+           f"Qualquer dúvida é só responder aqui. Obrigado! 😊")
+    wa = wa_link(pedido["whatsapp"], msg)
+    ctx = context_base(request)
+    ctx.update({
+        "pedido": pedido,
+        "admin_view": True,
+        "wa_recibo": wa,
+        "tel_fmt": mascara_whatsapp(cfg.get("whatsapp", "")),
+    })
+    return templates.TemplateResponse("recibo.html", ctx)
 
 
 # ---------- admin ----------

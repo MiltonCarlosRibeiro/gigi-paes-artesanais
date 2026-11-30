@@ -37,13 +37,17 @@
             <span class="text-sm font-semibold">{{ p.nome }}</span>
             <span class="text-sm text-ink-soft">R$ {{ "%.2f"|format(p.total_pago)|replace(".", ",") }}{% if p.frete and p.frete > 0 %} <span class="text-[10px] text-ink-soft">(+ frete R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }})</span>{% endif %}</span>
             <span class="text-xs text-ink-soft">{{ p.criado_em|br_data }}</span>
-            <span class="ml-auto text-xs font-bold px-3 py-1.5 rounded-full
-              {% if p.status == 'aguardando_pagamento' %}bg-yellow-100 text-yellow-800
-              {% elif p.status == 'pago' %}bg-blue-100 text-blue-800
-              {% elif p.status == 'em_producao' %}bg-purple-100 text-purple-800
-              {% elif p.status == 'saiu_para_entrega' %}bg-orange-100 text-orange-800
-              {% elif p.status == 'entregue' %}bg-green-100 text-green-800
-              {% else %}bg-red-100 text-red-800{% endif %}">{{ p.status|replace('_',' ') }}</span>
+            <span class="ml-auto flex items-center gap-2">
+              <a href="/admin/pedido/{{ p.codigo }}/recibo" title="Recibo 80mm — imprimir, salvar PDF ou enviar no WhatsApp"
+                 class="text-xs font-bold px-3 py-1.5 rounded-full border border-[#C9A227]/50 bg-[#C9A227]/15 text-[#7a5f10] hover:bg-[#C9A227]/30 transition-colors">🧾 Recibo</a>
+              <span class="text-xs font-bold px-3 py-1.5 rounded-full
+                {% if p.status == 'aguardando_pagamento' %}bg-yellow-100 text-yellow-800
+                {% elif p.status == 'pago' %}bg-blue-100 text-blue-800
+                {% elif p.status == 'em_producao' %}bg-purple-100 text-purple-800
+                {% elif p.status == 'saiu_para_entrega' %}bg-orange-100 text-orange-800
+                {% elif p.status == 'entregue' %}bg-green-100 text-green-800
+                {% else %}bg-red-100 text-red-800{% endif %}">{{ p.status|replace('_',' ') }}</span>
+            </span>
           </summary>
           <div class="border-t border-black/5 p-5 grid gap-5 md:grid-cols-2">
             <div class="text-sm space-y-1.5">

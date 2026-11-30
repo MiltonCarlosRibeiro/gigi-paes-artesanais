@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recibo {{ pedido.codigo }} — GIGI Pães Artesanais</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Outfit',sans-serif;background:#E7DFD0}
+    .fd{font-family:'Fraunces',serif}
+    /* folha do recibo: 80mm de largura, monoespacada, preto (estilo termica) */
+    .recibo{width:80mm;background:#fff;color:#000;
+            font-family:'Courier New',ui-monospace,monospace;font-size:12px;line-height:1.5}
+    /* logo estampado monocromatico (preto puro, ideal pra impressora termica) */
+    .recibo .logo-mono{filter:grayscale(1) brightness(0) contrast(1.1)}
+    .tracejado{border-top:1px dashed #000;margin:6px 0}
+    .linha{display:flex;justify-content:space-between;gap:8px}
+    .linha .dir{white-space:nowrap}
+    @page{size:80mm auto;margin:0}
+    @media print{
+      body{background:#fff}
+      .no-print{display:none !important}
+      .folha{box-shadow:none !important;margin:0 !important;padding:6px !important}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- barra de acoes (so aparece na tela) -->
+  {% if admin_view %}
+  <div class="no-print sticky top-0 z-10 bg-[#1A3A29] text-[#FAF6EF]">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2">
+      <a href="/admin/pedidos" class="text-sm hover:underline">← Pedidos</a>
+      <span class="fd font-black text-lg">Recibo {{ pedido.codigo }}</span>
+      <div class="ml-auto flex flex-wrap gap-2">
+        <button onclick="window.print()" class="bg-white/10 hover:bg-white/25 px-4 py-2 rounded-full text-sm font-bold">🖨️ Imprimir</button>
+        <button onclick="window.print()" title="No diálogo de impressão, escolha 'Salvar como PDF'" class="bg-white/10 hover:bg-white/25 px-4 py-2 rounded-full text-sm font-bold">📄 Salvar PDF</button>
+        {% if wa_recibo %}
+        <a href="{{ wa_recibo }}" target="_blank" class="bg-[#25D366] hover:bg-[#1fb857] text-white px-4 py-2 rounded-full text-sm font-bold">💬 Enviar recibo no WhatsApp</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="no-print fixed top-3 right-3 flex gap-2">
+    <button onclick="window.print()" class="bg-[#234E36] text-white px-4 py-2 rounded-full text-sm font-bold shadow">🖨️ Imprimir</button>
+  </div>
+  {% endif %}
+
+  <!-- folha -->
+  <div class="py-8 flex justify-center print:py-0">
+    <div class="folha recibo p-3 shadow-2xl">
+
+      <!-- header: logo monocromatico + contato -->
+      <div class="text-center">
+        <img src="/static/img/logo-simbolo.svg" class="logo-mono w-12 h-12 mx-auto">
+        <p class="font-black text-[15px] tracking-wide mt-1">GIGI PÃES ARTESANAIS</p>
+        <p>{{ tel_fmt }}</p>
+        <p class="text-[11px]">{{ cfg.endereco_retirada }}</p>
+      </div>
+
+      <div class="tracejado"></div>
+
+      <!-- dados do pedido -->
+      <p class="font-black text-center text-[13px]">RECIBO DO PEDIDO</p>
+      <div class="linha"><span>Nº</span><span class="dir font-black">{{ pedido.codigo }}</span></div>
+      <div class="linha"><span>Data</span><span class="dir">{{ pedido.criado_em|br_data }}</span></div>
+      <div class="linha"><span>Cliente</span><span class="dir">{{ pedido.nome }}</span></div>
+      <div class="linha"><span>WhatsApp</span><span class="dir">{{ pedido.whatsapp }}</span></div>
+      <div class="linha"><span>Status</span><span class="dir">{{ pedido.status|replace('_',' ') }}</span></div>
+
+      <div class="tracejado"></div>
+
+      <!-- endereco pro motoboy -->
+      {% if pedido.tipo == 'entrega' %}
+      <p class="font-black">🛵 ENTREGA:</p>
+      <p class="font-bold break-words">{{ pedido.endereco_completo }}</p>
+      {% else %}
+      <p class="font-black">🏠 RETIRADA NO LOCAL</p>
+      <p class="text-[11px] break-words">{{ cfg.endereco_retirada }}</p>
+      {% endif %}
+      {% if pedido.data_entrega %}
+      <div class="linha"><span>Entrega/retirada</span><span class="dir">{{ pedido.data_entrega|br_data }}{% if pedido.horario_entrega %} · {{ pedido.horario_entrega }}{% endif %}</span></div>
+      {% endif %}
+      {% if pedido.observacao %}
+      <p class="text-[11px] break-words">Obs: {{ pedido.observacao }}</p>
+      {% endif %}
+
+      <div class="tracejado"></div>
+
+      <!-- itens -->
+      <p class="font-black">ITENS</p>
+      {% for item in pedido.itens_lista %}
+      <div class="linha"><span>{{ item.qtd }}× {{ item.nome }}</span><span class="dir">R$ {{ (item.preco * item.qtd)|brl }}</span></div>
+      {% if item.qtd > 1 %}<p class="text-[10px] text-right">R$ {{ item.preco|brl }} cada</p>{% endif %}
+      {% endfor %}
+
+      <div class="tracejado"></div>
+
+      <!-- valores -->
+      <div class="linha"><span>Subtotal</span><span class="dir">R$ {{ pedido.subtotal|brl }}</span></div>
+      <div class="linha"><span>Frete</span><span class="dir">{% if pedido.frete > 0 %}R$ {{ pedido.frete|brl }}{% else %}—{% endif %}</span></div>
+      <div class="linha font-black text-[15px]"><span>TOTAL</span><span class="dir">R$ {{ pedido.total_pago|brl }}</span></div>
+      <p class="text-[11px]">Pagamento: PIX</p>
+
+      <div class="tracejado"></div>
+
+      <!-- agradecimento -->
+      <p class="text-center font-bold text-[11px]">Obrigado por escolher a GIGI!<br>Feito à mão, com carinho. Volte sempre!</p>
+      <p class="text-center text-[10px] mt-1">@gigipaesartesanais · só PIX</p>
+
+    </div>
+  </div>
+
+</body>
+</html>
