@@ -28,13 +28,13 @@
 
   <!-- barra de acoes (so aparece na tela) -->
   {% if admin_view %}
-  <div class="no-print sticky top-0 z-10 bg-[#1A3A29] text-[#FAF6EF]">
+  <div class="no-print sticky top-0 z-10 bg-[#FAF6EF]/95 backdrop-blur border-b border-[#2B2118]/10 text-[#2B2118]">
     <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2">
       <a href="/admin/pedidos" class="text-sm hover:underline">← Pedidos</a>
       <span class="fd font-black text-lg">Recibo {{ pedido.codigo }}</span>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button onclick="window.print()" class="bg-white/10 hover:bg-white/25 px-4 py-2 rounded-full text-sm font-bold">🖨️ Imprimir</button>
-        <button onclick="window.print()" title="No diálogo de impressão, escolha 'Salvar como PDF'" class="bg-white/10 hover:bg-white/25 px-4 py-2 rounded-full text-sm font-bold">📄 Salvar PDF</button>
+        <button onclick="window.print()" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full text-sm font-bold">🖨️ Imprimir</button>
+        <button onclick="window.print()" title="No diálogo de impressão, escolha 'Salvar como PDF'" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full text-sm font-bold">📄 Salvar PDF</button>
         {% if wa_recibo %}
         <a href="{{ wa_recibo }}" target="_blank" class="bg-[#25D366] hover:bg-[#1fb857] text-white px-4 py-2 rounded-full text-sm font-bold">💬 Enviar recibo no WhatsApp</a>
         {% endif %}
