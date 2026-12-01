@@ -14,6 +14,7 @@ Fotos reais: coloque em fotos_produtos/{slug}.jpg (ex: fotos_produtos/ciabatta.j
 """
 from __future__ import annotations
 
+import random
 import sys
 import time
 from pathlib import Path
@@ -23,7 +24,7 @@ from PIL import Image, ImageDraw, ImageFont
 BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 
-from automacao.legendas import legenda_completa  # noqa: E402
+from automacao.legendas import LEGENDAS, legenda_completa  # noqa: E402
 from gigi_logo import desenhar_logo  # noqa: E402  (logomarca = logo-simbolo.svg)
 
 
@@ -74,26 +75,32 @@ def fonte_legivel(tamanho: int) -> ImageFont.FreeTypeFont:
     return fonte(tamanho, serif=False)
 
 
-def rotacao() -> int:
-    """Índice persistente da rotação (banco se existir, senão arquivo local)."""
-    produtos = produtos_do_banco()
+def sortear(produtos: list) -> int:
+    """Índice ALEATÓRIO do produto da vez — sem repetir o post imediatamente
+    anterior (o último índice fica salvo no banco, ou em rotacao.txt como fallback)."""
     n = len(produtos)
+    if n <= 1:
+        return 0
+    anterior = None
     try:
         import db
         db.init_db(seed=False)
-        i = db.get_rotacao()
-        nxt = (i + 1) % n
-        db.set_rotacao(nxt)
-        return nxt
+        anterior = db.get_rotacao()
     except Exception:
-        arq = OUT / "rotacao.txt"
+        anterior = None
+    if anterior is None:
         try:
-            i = int(arq.read_text().strip())
+            anterior = int((OUT / "rotacao.txt").read_text().strip())
         except Exception:
-            i = -1
-        nxt = (i + 1) % n
-        arq.write_text(str(nxt))
-        return nxt
+            anterior = None
+    opcoes = [i for i in range(n) if i != anterior]
+    novo = random.choice(opcoes)
+    try:
+        import db
+        db.set_rotacao(novo)
+    except Exception:
+        (OUT / "rotacao.txt").write_text(str(novo))
+    return novo
 
 
 def foto_post(slug: str, w: int, h: int) -> Image.Image:
@@ -150,8 +157,9 @@ def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
 
 
 def gerar() -> tuple[Path, Path, dict]:
-    idx = rotacao()
-    produto = produtos_do_banco()[idx]
+    produtos = produtos_do_banco()
+    idx = sortear(produtos)
+    produto = produtos[idx]
     slug = produto["slug"]
 
     S = 1080
@@ -206,7 +214,7 @@ def gerar() -> tuple[Path, Path, dict]:
     img.save(OUT / "post_hoje.jpg", quality=92)
     img.save(POSTS_STATIC / "post_hoje.jpg", quality=92)
 
-    legenda = legenda_completa(idx, produto)
+    legenda = legenda_completa(random.randrange(len(LEGENDAS)), produto)  # frase aleatória
     leg_path = OUT / f"legenda_{hoje}.txt"
     leg_path.write_text(legenda, encoding="utf-8")
     (OUT / "legenda_hoje.txt").write_text(legenda, encoding="utf-8")
