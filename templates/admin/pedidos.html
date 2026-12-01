@@ -135,37 +135,24 @@
     <section id="estoque">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <h2 class="fd font-black text-3xl">Estoque do freezer (fornada atual)</h2>
-        <form method="post" action="/admin/produtos/estoque_lote">
-          <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-2.5 rounded-xl text-sm">💾 Salvar todos de uma vez</button>
-          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            {% for pr in produtos %}
-            <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
-              <img src="{{ '/fotos/' + pr.slug + '.jpg' if false else '/static/img/produtos/' + pr.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-12 h-12 rounded-xl object-cover">
-              <div class="flex-1 min-w-0">
-                <p class="font-semibold text-sm truncate">{{ pr.nome }}</p>
-                <input name="estoque_{{ pr.slug }}" type="number" min="0" value="{{ pr.estoque }}"
-                       class="w-full mt-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#234E36]">
-              </div>
+        <button form="form-estoque" type="submit"
+                class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-sm">💾 Salvar todas as alterações</button>
+      </div>
+      <form id="form-estoque" method="post" action="/admin/produtos/estoque_lote">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {% for pr in produtos %}
+          <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+            <img src="/static/img/produtos/{{ pr.slug }}.jpg" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-12 h-12 rounded-xl object-cover">
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-sm truncate">{{ pr.nome }}</p>
+              <input name="estoque_{{ pr.slug }}" type="number" min="0" value="{{ pr.estoque }}"
+                     class="w-full mt-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#234E36]">
             </div>
-            {% endfor %}
           </div>
-          <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-2.5 rounded-xl text-sm mt-4">💾 Salvar todos de uma vez</button>
-        </form>
-      </div>
-      <p class="text-xs text-ink-soft mb-4">Ou ajuste individualmente:</p>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {% for pr in produtos %}
-        <form method="post" action="/admin/produto/{{ pr.slug }}/estoque" class="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
-          <img src="{{ '/fotos/' + pr.slug + '.jpg' if false else '/static/img/produtos/' + pr.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-12 h-12 rounded-xl object-cover">
-          <div class="flex-1 min-w-0">
-            <p class="font-semibold text-sm truncate">{{ pr.nome }}</p>
-            <input name="estoque" type="number" min="0" value="{{ pr.estoque }}"
-                   class="w-full mt-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#234E36]">
-          </div>
-          <button class="bg-[#234E36] text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-[#1A3A29]">Salvar</button>
-        </form>
-        {% endfor %}
-      </div>
+          {% endfor %}
+        </div>
+      </form>
+      <p class="text-xs text-[#6b6156] mt-3">Edite o estoque ao lado de cada item e salve tudo de uma vez.</p>
     </section>
 
     <!-- CONFIG -->
