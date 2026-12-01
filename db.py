@@ -11,12 +11,18 @@ import os
 import sqlite3
 import threading
 import time
+from datetime import datetime, timedelta
 import uuid
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "data" / "gigi.db"
 _lock = threading.Lock()
+
+
+def agora_br() -> str:
+    """Hora de Brasilia (UTC-3) — o servidor do Render está em UTC, 3h a mais."""
+    return (datetime.utcnow() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S")
 
 CIDADES_PADRAO = [
     "Americana",
@@ -276,7 +282,7 @@ def criar_pedido(dados: dict) -> dict:
          dados["total"], float(dados.get("frete", 0) or 0),
          dados.get("data_entrega", ""), dados.get("horario_entrega", ""),
          dados.get("email", ""),
-         time.strftime("%Y-%m-%d %H:%M:%S")),
+         agora_br()),
     )
     return buscar_pedido(codigo)
 
@@ -292,7 +298,7 @@ def listar_pedidos(limit: int = 200):
 
 
 def mudar_status(codigo: str, status: str) -> None:
-    pago_em = time.strftime("%Y-%m-%d %H:%M:%S") if status == "pago" else None
+    pago_em = agora_br() if status == "pago" else None
     if pago_em:
         execute("UPDATE pedidos SET status=?, pago_em=? WHERE codigo=?", (status, pago_em, codigo))
     else:
@@ -351,7 +357,7 @@ def data_bloqueada(data: str) -> bool:
 
 def registrar_aviso(pedido_codigo: str, status: str, canal: str) -> None:
     execute("INSERT INTO whatsapp_log (pedido_codigo,status,canal,enviado_em) VALUES (?,?,?,?)",
-            (pedido_codigo, status, canal, time.strftime("%Y-%m-%d %H:%M:%S")))
+            (pedido_codigo, status, canal, agora_br()))
 
 
 def listar_avisos(limit: int = 100):
