@@ -53,8 +53,13 @@ TERRACOTA = (180, 67, 47)
 OURO = (201, 162, 39)
 
 
+FONTES_DIR = BASE / "static" / "fonts"  # fontes do projeto (funcionam no Windows e no Linux/Render)
+
+
 def fonte(tamanho: int, serif: bool = True) -> ImageFont.FreeTypeFont:
     candidatos = [
+        str(FONTES_DIR / ("Fraunces-600.ttf" if serif else "Outfit-600.ttf")),
+        str(FONTES_DIR / ("Fraunces-900.ttf" if serif else "Outfit-700.ttf")),
         r"C:\Windows\Fonts\georgiab.ttf" if serif else r"C:\Windows\Fonts\segoeuib.ttf",
         r"C:\Windows\Fonts\georgia.ttf" if serif else r"C:\Windows\Fonts\segoeui.ttf",
         r"C:\Windows\Fonts\times.ttf", r"C:\Windows\Fonts\arial.ttf",
