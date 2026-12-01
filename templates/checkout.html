@@ -48,7 +48,7 @@
           <div>
             <label class="block text-sm font-bold mb-1.5">WhatsApp *</label>
             <input x-model="form.whatsapp" @input="form.whatsapp = mascaraTel(form.whatsapp)" required type="tel"
-                   placeholder="(19) 9.8262-7086" maxlength="16" inputmode="tel"
+                   placeholder="(19) 9.8765-4321" maxlength="16" inputmode="tel"
                    class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
           </div>
         </div>
@@ -84,7 +84,7 @@
           <div>
             <label class="block text-sm font-bold mb-1.5">CEP <span class="font-normal text-ink-soft">(opcional — se preencher, buscamos o endereço pra você; só Brasil)</span></label>
             <input x-model="form.cep" @input="form.cep = mascaraCep(form.cep); buscarCep()" @blur="buscarCep()"
-                   type="text" placeholder="13455-697" maxlength="9" inputmode="numeric"
+                   type="text" placeholder="Ex: 00000-000" maxlength="9" inputmode="numeric"
                    class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
             <p x-show="cepMsg" x-text="cepMsg" :class="cepOk ? 'text-italia-verde' : 'text-italia-terracota'" class="text-xs font-semibold mt-1"></p>
           </div>
@@ -101,12 +101,12 @@
           <div class="grid sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-sm font-bold mb-1.5">Rua / avenida *</label>
-              <input x-model="form.endereco" :required="form.tipo==='entrega'" type="text" placeholder="Ex: Rua Vitória Giubina Scomparin"
+              <input x-model="form.endereco" :required="form.tipo==='entrega'" type="text" placeholder="Ex: Rua exemplo"
                      class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
             </div>
             <div>
               <label class="block text-sm font-bold mb-1.5">Número *</label>
-              <input x-model="form.numero" :required="form.tipo==='entrega'" type="text" placeholder="45" inputmode="numeric"
+              <input x-model="form.numero" :required="form.tipo==='entrega'" type="text" placeholder="360" inputmode="numeric"
                      class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
             </div>
           </div>
