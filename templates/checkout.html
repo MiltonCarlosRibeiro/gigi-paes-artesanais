@@ -129,6 +129,11 @@
               </template>
             </select>
             <p class="text-xs text-ink-soft mt-1" x-show="bloqueios.length">🚫 Alguns dias estão indisponíveis — só aparecen as datas livres no calendrier.</p>
+            <div x-show="avisoCorte" x-cloak
+                 class="mt-2 rounded-xl bg-[#FBF3D9] border border-[#C9A227]/50 px-4 py-3 text-sm text-[#6b5410]">
+              🕙 <b>Infelizmente, pedidos para amanhã vão apenas até às 22:00.</b><br>
+              Selecione o próximo dia por gentileza. Obrigado pela compreensão! 🥖
+            </div>
           </div>
           <div>
             <label class="block text-sm font-bold mb-1.5">Melhor horário</label>

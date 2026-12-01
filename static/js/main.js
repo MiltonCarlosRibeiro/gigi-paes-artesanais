@@ -114,14 +114,17 @@ document.addEventListener('alpine:init', () => {
     montarDatas() {
       // proximos 14 dias a partir de amanha, pulando os dias bloqueados (o cliente so ve datas livres)
       // Regra do corte: depois das 22h, "amanha" NAO aparece — o pedido vai para a fornada seguinte
+      // Datas SEMPRE em hora local do navegador (Brasil) — nunca toISOString (que e UTC e atrasa a data a noite)
       const agora = new Date();
       const HORA_CORTE = 22;
       const startOffset = (agora.getHours() >= HORA_CORTE) ? 2 : 1; // depois das 22h pula o amanha
+      this.avisoCorte = (startOffset === 2); // banner: pedidos para amanha so ate 22h
+      const base = new Date(); base.setHours(12, 0, 0, 0); // meio-dia local: imune a virada de dia/fuso
       const lista = [];
       const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
       for (let i = startOffset; i <= 14; i++) {
-        const d = new Date(Date.now() + i * 86400000);
-        const valor = d.toISOString().slice(0, 10);
+        const d = new Date(base.getTime() + i * 86400000);
+        const valor = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         if (this.bloqueios.includes(valor)) continue;
         const rotulo = `${nomes[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` + (i === 1 ? ' (amanhã)' : (i === 2 && startOffset === 2 ? ' (depois de amanhã)' : ''));
         lista.push({ valor, rotulo });
@@ -129,6 +132,7 @@ document.addEventListener('alpine:init', () => {
       this.datasDisponiveis = lista;
     },
     datasDisponiveis: [],
+    avisoCorte: false,
     escolherTipo(t) {
       this.form.tipo = t;
       this.avisoEntrega = '';
