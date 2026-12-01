@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Recibo expirado — GIGI Pães Artesanais{% endblock %}
+
+{% block content %}
+<section class="pt-36 pb-20 max-w-xl mx-auto px-5 text-center" data-reveal>
+  <img src="/static/img/logo-simbolo.svg" class="w-16 h-16 mx-auto mb-6 opacity-70" alt="GIGI">
+  <h1 class="font-display font-black text-4xl mb-4">Recibo expirado</h1>
+  <p class="text-ink-soft text-lg leading-relaxed mb-2">
+    Este link de recibo é válido por <b class="text-ink">24 horas</b> por segurança
+    e já expirou.
+  </p>
+  <p class="text-ink-soft leading-relaxed mb-10">
+    Sem problema! É só nos chamar no WhatsApp que enviamos um link novo na hora —
+    ou consulte seu pedido pelo código <b class="text-ink">{{ codigo }}</b>.
+  </p>
+  <div class="flex flex-col sm:flex-row gap-3 justify-center">
+    <a href="https://wa.me/{{ cfg.whatsapp }}?text=Oi%2C%20GIGI!%20Meu%20recibo%20do%20pedido%20*{{ codigo }}*%20expirou%20%E2%80%94%20pode%20enviar%20um%20novo%3F%20%F0%9F%A5%96"
+       target="_blank"
+       class="inline-block bg-[#25D366] hover:bg-[#1fb857] text-white font-bold px-8 py-4 rounded-full transition-all hover:scale-105 shadow-lg">
+      💬 Pedir novo recibo no WhatsApp
+    </a>
+    <a href="/#acompanhar"
+       class="inline-block border-2 border-italia-verde text-italia-verde hover:bg-italia-verde hover:text-cream font-bold px-8 py-4 rounded-full transition-colors">
+      Acompanhar pedido
+    </a>
+  </div>
+</section>
+{% endblock %}

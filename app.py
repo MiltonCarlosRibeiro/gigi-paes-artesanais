@@ -17,7 +17,7 @@ from fastapi import FastAPI, Request, Form, Response, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from itsdangerous import URLSafeSerializer, BadSignature
+from itsdangerous import URLSafeSerializer, URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 import db
 import pix
@@ -441,6 +441,16 @@ def acompanhar(request: Request, codigo: str):
 
 
 # ---------- recibo 80mm (impressora termica) ----------
+# link enviado ao cliente expira em 24h (token assinado); o admin sempre acessa
+_signer_recibo = URLSafeTimedSerializer(os.getenv("ADMIN_SENHA", "gigi123") + "|recibo")
+RECIBO_VALIDADE = 86400  # 24h em segundos
+
+
+def _link_recibo_cliente(request: Request, codigo: str) -> str:
+    """Link efemero do recibo (24h) — cada envio gera um token novo."""
+    base = (os.getenv("SITE_URL", "").rstrip("/") or str(request.base_url).rstrip("/"))
+    token = _signer_recibo.dumps(codigo.upper())
+    return f"{base}/recibo/{codigo.upper()}?t={token}"
 def _contexto_recibo(request: Request, codigo: str):
     pedido = db.buscar_pedido(codigo.upper())
     if not pedido:
@@ -458,7 +468,18 @@ def _contexto_recibo(request: Request, codigo: str):
 
 @app.get("/recibo/{codigo}", response_class=HTMLResponse)
 def recibo_publico(request: Request, codigo: str):
-    """Recibo publico (link enviado ao cliente no WhatsApp). Mesma pagina do admin, sem a barra de acoes."""
+    """Recibo publico — link com token efemero (24h) enviado ao cliente no WhatsApp.
+    Sem token, com token expirado ou de outro pedido: pagina de expirado."""
+    t = request.query_params.get("t", "")
+    valido = False
+    try:
+        valido = _signer_recibo.loads(t, max_age=RECIBO_VALIDADE) == codigo.upper()
+    except (BadSignature, SignatureExpired):
+        valido = False
+    if not valido:
+        ctx = context_base(request)
+        ctx.update({"codigo": codigo.upper()})
+        return templates.TemplateResponse("recibo_expirado.html", ctx, status_code=410)
     ctx_rec = _contexto_recibo(request, codigo)
     if not ctx_rec:
         raise HTTPException(status_code=404, detail="Pedido não encontrado")
@@ -481,8 +502,9 @@ def admin_recibo(request: Request, codigo: str):
     if not ctx_rec:
         return RedirectResponse("/admin/pedidos")
     pedido, cfg, _base = ctx_rec
+    link_cliente = _link_recibo_cliente(request, pedido["codigo"])
     msg = (f"Oi, {pedido['nome']}! 🥖 Aqui está o recibo do seu pedido *{pedido['codigo']}*:\n"
-           f"{pedido['recibo_url']}\n"
+           f"{link_cliente}\n"
            f"Qualquer dúvida é só responder aqui. Obrigado! 😊")
     wa = wa_link(pedido["whatsapp"], msg)
     ctx = context_base(request)
