@@ -609,19 +609,28 @@ def admin_logout():
 
 
 @app.get("/admin/pedidos", response_class=HTMLResponse)
-def admin_pedidos(request: Request):
+def admin_pedidos(request: Request, q: str = ""):
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    pedidos = db.listar_pedidos()
-    for p in pedidos:
+    q_norm = (q or "").strip().lower()
+    visiveis = []
+    for p in db.listar_pedidos():
+        # concluidos (entregues) saem da tela de Pedidos — ficam acessiveis no Livro Caixa;
+        # com busca ativa, busca em TODOS (inclusive entregues)
+        if p["status"] == "entregue" and not q_norm:
+            continue
+        if q_norm and q_norm not in (f"{p['nome']} {p['codigo']} {p['whatsapp']}".lower()):
+            continue
         p["itens_lista"] = json.loads(p["itens"])
         p["total_pago"] = db.total_com_frete(p)
         p["endereco_completo"] = endereco_completo(p)
         p["wa_aviso"] = wa_link(p["whatsapp"], mensagem_status_cliente(p, p["status"]))
+        visiveis.append(p)
+    pedidos = visiveis
     produtos = db.listar_produtos(ativos_apenas=False)
     ctx = context_base(request)
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
-                "bloqueios": db.listar_bloqueios(),
+                "bloqueios": db.listar_bloqueios(), "q": q,
                 "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
@@ -729,7 +738,7 @@ def admin_bloqueio_remover(request: Request, data: str):
 
 # ---------- admin: livro caixa ----------
 @app.get("/admin/caixa", response_class=HTMLResponse)
-def admin_caixa(request: Request, mes: str = "", ano: str = ""):
+def admin_caixa(request: Request, mes: str = "", ano: str = "", dia: str = ""):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     pedidos = db.listar_pedidos(limit=2000)
@@ -739,11 +748,19 @@ def admin_caixa(request: Request, mes: str = "", ano: str = ""):
         p["produtos_txt"] = "; ".join(f"{i['qtd']}× {i['nome']}" for i in p["itens_lista"])
     # meses/anos disponiveis para o filtro
     meses_anos = sorted({(p["criado_em"][:7]) for p in pedidos}, reverse=True)
-    if mes and ano:
+    # resumo de hoje (Brasilia): quanto vendeu hoje
+    hoje_iso = agora_br().strftime("%Y-%m-%d")
+    de_hoje = [p for p in pedidos if p["criado_em"][:10] == hoje_iso]
+    hoje_total = round(sum(p["total_pago"] for p in de_hoje), 2)
+    dia = (dia or "").strip()
+    if dia:
+        pedidos = [p for p in pedidos if p["criado_em"][:10] == dia]
+    elif mes and ano:
         prefix = f"{ano}-{mes}"
         pedidos = [p for p in pedidos if p["criado_em"].startswith(prefix)]
     ctx = context_base(request)
-    ctx.update({"pedidos": pedidos, "meses_anos": meses_anos, "mes": mes, "ano": ano,
+    ctx.update({"pedidos": pedidos, "meses_anos": meses_anos, "mes": mes, "ano": ano, "dia": dia,
+                "hoje_iso": hoje_iso, "hoje_total": hoje_total, "hoje_qtd": len(de_hoje),
                 "avisos": db.listar_avisos(limit=20)})
     return templates.TemplateResponse("admin/caixa.html", ctx)
 
@@ -790,7 +807,7 @@ def admin_nps(request: Request):
 
 
 @app.get("/admin/caixa/exportar")
-def admin_caixa_exportar(request: Request, mes: str = "", ano: str = ""):
+def admin_caixa_exportar(request: Request, mes: str = "", ano: str = "", dia: str = ""):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     import io
@@ -799,7 +816,10 @@ def admin_caixa_exportar(request: Request, mes: str = "", ano: str = ""):
     from openpyxl.utils import get_column_letter
 
     pedidos = db.listar_pedidos(limit=5000)
-    if mes and ano:
+    dia = (dia or "").strip()
+    if dia:
+        pedidos = [p for p in pedidos if p["criado_em"][:10] == dia]
+    elif mes and ano:
         pedidos = [p for p in pedidos if p["criado_em"].startswith(f"{ano}-{mes}")]
     pedidos = list(reversed(pedidos))  # cronologico
 

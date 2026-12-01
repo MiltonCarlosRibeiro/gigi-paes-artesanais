@@ -29,7 +29,14 @@
 
     <!-- PEDIDOS -->
     <section>
-      <h2 class="fd font-black text-3xl mb-5">Pedidos ({{ pedidos|length }})</h2>
+      <h2 class="fd font-black text-3xl mb-2">Pedidos ({{ pedidos|length }})</h2>
+      <p class="text-xs text-[#6b6156] mb-4">Pedidos concluídos (entregues) saem desta lista — ficam no 📒 Livro Caixa, com o recibo.</p>
+      <form method="get" action="/admin/pedidos" class="mb-6 flex flex-wrap gap-2 max-w-xl">
+        <input name="q" value="{{ q }}" placeholder="🔍 Buscar por cliente, código do pedido ou WhatsApp..."
+               class="flex-1 rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <button class="bg-[#234E36] text-white font-bold px-5 py-2.5 rounded-xl hover:bg-[#1A3A29] text-sm">Buscar</button>
+        {% if q %}<a href="/admin/pedidos" class="text-sm font-bold self-center text-[#6b6156] hover:text-[#2B2118] underline">× limpar</a>{% endif %}
+      </form>
       <div class="space-y-4">
         {% for p in pedidos %}
         <details id="{{ p.codigo }}" class="bg-white rounded-2xl shadow-sm overflow-hidden group">
