@@ -10,7 +10,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Form, Response, UploadFile, File
@@ -86,9 +86,14 @@ def config_site() -> dict:
     }
 
 
+def agora_br() -> datetime:
+    """Hora de Brasilia (o servidor do Render roda em UTC, 3h a mais)."""
+    return datetime.now(timezone.utc) - timedelta(hours=3)
+
+
 def proxima_fornada() -> str:
-    """Regra de corte: pedidos ate 22h -> fornada de amanha as 6h."""
-    agora = datetime.now()
+    """Regra de corte: pedidos ate 22h (Brasilia) -> fornada de amanha as 6h."""
+    agora = agora_br()
     if agora.hour < HORA_CORTE:
         return "amanhã às 6h"
     return "depois de amanhã às 6h"
@@ -511,14 +516,16 @@ def admin_posts(request: Request):
     if OUT_POSTS.exists():
         for f in sorted(OUT_POSTS.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
             if (not f.is_file() or f.name == "rotacao.txt"
-                    or f.suffix.lower() not in (".jpg", ".jpeg", ".png", ".txt")):
+                    or f.suffix.lower() not in (".jpg", ".jpeg", ".png", ".txt")
+                    or f.stem.endswith("_hoje")):  # duplicado do post datado — nao listado
                 continue
             st = f.stat()
             arquivos.append({
                 "nome": f.name,
                 "eh_imagem": f.suffix.lower() in (".jpg", ".jpeg", ".png"),
                 "tamanho": f"{st.st_size / 1024:.0f} KB",
-                "quando": time.strftime("%d/%m/%Y %H:%M", time.localtime(st.st_mtime)),
+                "quando": (datetime.fromtimestamp(st.st_mtime, tz=timezone.utc)
+                           - timedelta(hours=3)).strftime("%d/%m/%Y %H:%M"),
                 "conteudo": (f.read_text(encoding="utf-8", errors="ignore")[:1500]
                              if f.suffix.lower() == ".txt" else ""),
             })

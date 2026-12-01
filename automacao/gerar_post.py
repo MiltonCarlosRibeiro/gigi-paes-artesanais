@@ -15,7 +15,7 @@ Fotos reais: coloque em fotos_produtos/{slug}.jpg (ex: fotos_produtos/ciabatta.j
 from __future__ import annotations
 
 import sys
-import time
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -200,7 +200,7 @@ def gerar() -> tuple[Path, Path, dict]:
     d.rounded_rectangle([S - 48 - 24 - sw, 72, S - 48 - 24, 122], radius=25, fill=TERRACOTA)
     d.text((S - 48 - 24 - sw + 18, 82), selo, font=f_selo, fill=(255, 255, 255))
 
-    hoje = time.strftime("%Y%m%d")
+    hoje = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y%m%d")  # data de Brasilia (servidor pode estar em UTC)
     img_path = OUT / f"post_{hoje}.jpg"
     img.save(img_path, quality=92)
     img.save(OUT / "post_hoje.jpg", quality=92)
