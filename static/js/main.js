@@ -60,7 +60,12 @@ document.addEventListener('alpine:init', () => {
     form: { nome: '', whatsapp: '', email: '', tipo: 'entrega', cep: '', cidade: '', endereco: '', numero: '', complemento: '', bairro: '', observacao: '', frete: 0, data_entrega: '', horario_entrega: '' },
     cidades: [],
     bloqueios: [],
-    get minData() { const d = new Date(Date.now() + (new Date().getHours() >= 22 ? 2 : 1) * 86400000); return d.toISOString().slice(0, 10); },
+    get minData() { // hora local do cliente (Brasil) — nunca toISOString (UTC atrasa a data a noite e bloqueia o pedido)
+      const agora = new Date();
+      const offset = (agora.getHours() >= 22) ? 2 : 1;
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    },
     erro: '',
     enviando: false,
     modalEntrega: false,
