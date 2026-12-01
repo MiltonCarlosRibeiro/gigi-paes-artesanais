@@ -88,7 +88,7 @@ def config_site() -> dict:
 
 def agora_br() -> datetime:
     """Hora de Brasilia (o servidor do Render roda em UTC, 3h a mais)."""
-    return datetime.now(timezone.utc) - timedelta(hours=3)
+    return datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=3)
 
 
 def proxima_fornada() -> str:
@@ -637,10 +637,17 @@ def admin_pedidos(request: Request, q: str = ""):
     q_norm = (q or "").strip().lower()
     visiveis = []
     for p in db.listar_pedidos():
-        # concluidos (entregues) saem da tela de Pedidos — ficam acessiveis no Livro Caixa;
+        # concluidos (entregues) ficam visiveis por 30 min apos marcados — depois saem
+        # da tela de Pedidos e ficam acessiveis so no Livro Caixa;
         # com busca ativa, busca em TODOS (inclusive entregues)
         if p["status"] == "entregue" and not q_norm:
-            continue
+            enviado = db.ultimo_aviso_status(p["codigo"], "entregue")
+            try:
+                quando = datetime.strptime(enviado, "%Y-%m-%d %H:%M:%S") if enviado else None
+            except (TypeError, ValueError):
+                quando = None
+            if quando is None or (agora_br() - quando) > timedelta(minutes=30):
+                continue
         if q_norm and q_norm not in (f"{p['nome']} {p['codigo']} {p['whatsapp']}".lower()):
             continue
         p["itens_lista"] = json.loads(p["itens"])

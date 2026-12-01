@@ -365,6 +365,13 @@ def listar_avisos(limit: int = 100):
         "SELECT * FROM whatsapp_log ORDER BY id DESC LIMIT ?", (limit,))]
 
 
+def ultimo_aviso_status(pedido_codigo: str, status: str):
+    """Quando o pedido recebeu o aviso desse status (None se nunca)."""
+    r = query("SELECT enviado_em FROM whatsapp_log WHERE pedido_codigo=? AND status=? ORDER BY id DESC LIMIT 1",
+              (pedido_codigo, status), um=True)
+    return r["enviado_em"] if r else None
+
+
 # ---------- config ----------
 
 def get_config(chave: str, default: str = "") -> str:
