@@ -96,13 +96,19 @@ document.addEventListener('alpine:init', () => {
         const resp = await fetch('/api/cep/' + d);
         const data = await resp.json();
         if (!resp.ok) { this.cepMsg = data.erro || 'CEP não encontrado.'; return; }
-        if (data.logradouro) this.form.endereco = data.logradouro;
-        if (data.bairro) this.form.bairro = data.bairro;
-        // cidade: so preenche se atendemos; senao avisa
+        // cidade: so preenche se atendemos; senao mostra banner de regiao nao atendida
         const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         const achou = this.cidades.find(c => norm(c) === norm(data.cidade));
-        if (achou) { this.form.cidade = achou; }
-        else { this.cepMsg = `Ainda não entregamos em ${data.cidade}/${data.uf}. Selecione uma cidade da lista.`; this.cepOk = false; return; }
+        if (!achou) {
+          this.form.cidade = '';
+          this.cepMsg = '';
+          this.avisoEntrega = `😔 Infelizmente não atendemos ${data.cidade ? data.cidade + '/' + data.uf : 'esta região'} por enquanto. Agradecemos a compreensão! — Atendemos apenas em: ${this.cidades.join(', ')}.`;
+          return;
+        }
+        this.avisoEntrega = '';
+        if (data.logradouro) this.form.endereco = data.logradouro;
+        if (data.bairro) this.form.bairro = data.bairro;
+        this.form.cidade = achou;
         this.cepOk = true;
         this.cepMsg = `Endereço encontrado: ${[data.logradouro, data.bairro, data.cidade + '/' + data.uf].filter(Boolean).join(', ')} — só falta o número 🙂`;
       } catch (e) {

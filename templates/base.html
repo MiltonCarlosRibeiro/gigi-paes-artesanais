@@ -144,7 +144,7 @@
       </div>
       <div>
         <h3 class="font-display text-lg font-bold mb-3">Peça pelo WhatsApp</h3>
-        <p class="text-sm text-cream/70">Pedidos até {{ cfg.hora_corte }}h entram na fornada de {{ proxima_fornada }}.<br>📍 Retirada: {{ cfg.endereco_retirada }}</p>
+        <p class="text-sm text-cream/70">Pedidos até {{ cfg.hora_corte }}h entram na fornada de {{ proxima_fornada }}.</p>
         <a href="https://wa.me/{{ cfg.whatsapp }}" target="_blank"
            class="inline-block mt-3 bg-italia-terracota hover:bg-[#9c3826] transition-colors text-white font-semibold px-5 py-2.5 rounded-full text-sm">Chamar no WhatsApp</a>
         {% if cfg.email_contato %}<p class="text-sm text-cream/70 mt-3">✉️ {{ cfg.email_contato }}</p>{% endif %}
