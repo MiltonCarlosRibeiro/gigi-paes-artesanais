@@ -222,7 +222,8 @@ def api_produtos():
 
 @app.get("/api/cidades")
 def api_cidades():
-    return {"cidades": [c["nome"] for c in db.listar_cidades(ativas_apenas=True)]}
+    cidades = [c["nome"] for c in db.listar_cidades(ativas_apenas=True)]
+    return JSONResponse({"cidades": cidades}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/bloqueios")
