@@ -50,12 +50,25 @@
     </section>
 
     <!-- LISTA / EDIÇÃO -->
-    <section>
-      <h2 class="fd font-black text-2xl mb-4">Produtos ({{ produtos|length }})</h2>
-      <div class="space-y-4">
+    <form id="form-vis" method="post" action="/admin/produtos/visibilidade_lote" class="hidden">
+      <input type="hidden" name="slugs" value="{{ produtos|map(attribute='slug')|join(',') }}">
+    </form>
+    <section class="bg-white rounded-2xl p-5 shadow-sm flex items-center gap-4 flex-wrap">
+      <h2 class="fd font-black text-2xl">Produtos ({{ produtos|length }})</h2>
+      <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+        <input type="checkbox" id="vis-todos" class="w-4 h-4 accent-[#234E36]"> Marcar todos
+      </label>
+      <button type="submit" form="form-vis" class="bg-[#234E36] text-white font-bold py-2.5 px-5 rounded-xl hover:bg-[#1A3A29] text-sm">💾 Salvar visibilidade</button>
+      <span id="vis-contagem" class="text-xs text-ink-soft"></span>
+    </section>
+    <div class="space-y-4">
         {% for p in produtos %}
         <details id="{{ p.slug }}" class="bg-white rounded-2xl shadow-sm overflow-hidden" {% if not p.ativo %}class="opacity-60"{% endif %}>
           <summary class="cursor-pointer list-none p-5 flex items-center gap-4 flex-wrap">
+            <input type="checkbox" form="form-vis" name="vis_{{ p.slug }}" {% if p.ativo %}checked{% endif %}
+                   onclick="event.stopPropagation()"
+                   title="Marcado = aparece no site. Desmarque e clique em Salvar visibilidade para ocultar."
+                   class="w-5 h-5 accent-[#234E36] shrink-0 cursor-pointer">
             <img src="{{ '/fotos/' + p.slug + '.jpg' if false else '/static/img/produtos/' + p.slug + '.jpg' }}" onerror="this.src='/static/img/logo-simbolo.svg'" class="w-14 h-14 rounded-xl object-cover">
             <div class="min-w-0">
               <p class="font-bold truncate max-w-[240px]">{{ p.nome }}</p>
@@ -94,7 +107,27 @@
         </details>
         {% endfor %}
       </div>
-    </section>
   </main>
+
+  <script>
+    (function () {
+      var boxes = Array.from(document.querySelectorAll('input[type="checkbox"][name^="vis_"]'));
+      var todos = document.getElementById('vis-todos');
+      var contagem = document.getElementById('vis-contagem');
+      function atualizar() {
+        var marcados = boxes.filter(function (b) { return b.checked; }).length;
+        contagem.textContent = boxes.length
+          ? marcados + ' de ' + boxes.length + ' marcados para aparecer no site'
+          : '';
+        if (todos) todos.checked = boxes.length > 0 && marcados === boxes.length;
+      }
+      boxes.forEach(function (b) { b.addEventListener('change', atualizar); });
+      if (todos) todos.addEventListener('change', function () {
+        boxes.forEach(function (b) { b.checked = todos.checked; });
+        atualizar();
+      });
+      atualizar();
+    })();
+  </script>
 </body>
 </html>

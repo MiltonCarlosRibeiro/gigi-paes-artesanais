@@ -968,6 +968,22 @@ async def admin_estoque_lote(request: Request):
     return RedirectResponse("/admin/pedidos#estoque")
 
 
+@app.post("/admin/produtos/visibilidade_lote")
+async def admin_produtos_visibilidade_lote(request: Request):
+    """Salva a visibilidade de TODOS os produtos de uma vez.
+
+    Formato: hidden 'slugs' (lista separada por virgula) + checkbox 'vis_<slug>'
+    (marcado = no ar, desmarcado = oculto). Um unico Save aplica tudo.
+    """
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    form = await request.form()
+    slugs = [s.strip() for s in str(form.get("slugs", "")).split(",") if s.strip()]
+    for slug in slugs:
+        db.atualizar_produto(slug, {"ativo": form.get(f"vis_{slug}") == "on"})
+    return RedirectResponse("/admin/produtos")
+
+
 @app.get("/admin/produtos", response_class=HTMLResponse)
 def admin_produtos(request: Request):
     if not admin_logado(request):
