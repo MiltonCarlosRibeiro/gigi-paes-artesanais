@@ -693,6 +693,7 @@ def admin_pedidos(request: Request, q: str = ""):
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
                 "bloqueios": db.listar_bloqueios(), "q": q,
                 "reset": request.query_params.get("reset", ""),
+                "import": request.query_params.get("import", ""),
                 "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
@@ -1091,6 +1092,49 @@ def admin_reset(request: Request, senha: str = Form("")):
     finally:
         conn.close()
     return RedirectResponse("/admin/pedidos?reset=ok", status_code=303)
+
+
+@app.post("/admin/import")
+async def admin_import(request: Request, arquivo: UploadFile = File(...), senha: str = Form("")):
+    """Restaura um backup JSON gerado por /admin/backup (substitui tudo).
+
+    Tambem pede a senha do admin. Importa produtos, pedidos, bloqueios,
+    whatsapp_log, config (inclui a flag de seed), cidades e post_state
+    preservando os IDs originais.
+    """
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
+        return RedirectResponse("/admin/pedidos?import=senha", status_code=303)
+    TABELAS = ("produtos", "pedidos", "bloqueios", "whatsapp_log",
+               "config", "cidades", "post_state")
+    try:
+        conteudo = json.loads((await arquivo.read()).decode("utf-8"))
+        dados = conteudo.get("dados")
+        if not isinstance(dados, dict) or not any(t in dados for t in ("produtos", "pedidos", "config")):
+            raise ValueError("estrutura invalida")
+    except Exception:
+        return RedirectResponse("/admin/pedidos?import=erro", status_code=303)
+    conn = db.conectar()
+    try:
+        # limpa o estado atual (ordem qualquer: sem FK entre tabelas)
+        for t in TABELAS:
+            conn.execute(f"DELETE FROM {t}")
+        # restaura na ordem das tabelas do backup, com os IDs originais
+        for t in TABELAS:
+            for linha in dados.get(t) or []:
+                cols = [c for c in linha.keys()]
+                placeholders = ",".join("?" * len(cols))
+                conn.execute(
+                    f"INSERT INTO {t} ({','.join(cols)}) VALUES ({placeholders})",
+                    tuple(linha[c] for c in cols))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        return RedirectResponse("/admin/pedidos?import=erro", status_code=303)
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/pedidos?import=ok", status_code=303)
 
 
 @app.post("/admin/produto/{slug}/deletar")
