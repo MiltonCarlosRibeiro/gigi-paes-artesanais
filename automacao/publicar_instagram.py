@@ -55,7 +55,10 @@ def main() -> None:
     carregar_env()
     ig_user = os.getenv("IG_USER_ID", "").strip()
     token = os.getenv("IG_ACCESS_TOKEN", "").strip()
-    site = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
+    # no Render, se SITE_URL nao estiver setada, usa a URL publica automatica
+    # (RENDER_EXTERNAL_URL) — senao a Meta nao consegue baixar a imagem do post
+    site = (os.getenv("SITE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+            or "http://localhost:8000").rstrip("/")
 
     img = BASE / "automacao" / "out" / "post_hoje.jpg"
     leg = BASE / "automacao" / "out" / "legenda_hoje.txt"
