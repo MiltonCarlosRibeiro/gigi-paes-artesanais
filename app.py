@@ -1083,27 +1083,16 @@ def admin_backup(request: Request):
 
 
 @app.post("/admin/reset")
-def _senha_banco_ok(senha: str) -> bool:
-    """Senha SECRETA separada para operacoes destrutivas (reset/import do banco).
-
-    Nao usa ADMIN_SENHA (login do admin) — a senha de zerar o banco e outra,
-    definida na env RESET_SENHA. Se nao estiver configurada, a operacao fica
-    desabilitada (recusa sempre).
-    """
-    esperado = os.getenv("RESET_SENHA", "").strip()
-    return bool(esperado) and senha == esperado
-
-
 @app.post("/admin/reset")
 def admin_reset(request: Request, senha: str = Form("")):
     """ZERA o banco (produtos, pedidos, avisos, bloqueios, cidades) para entrar em producao.
 
-    Pede a senha SECRETA de banco (RESET_SENHA), separada do login do admin.
+    Pede a senha do admin (ADMIN_SENHA, a mesma do login): trocar no .env troca aqui.
     Config fica (PIX, horarios); produtos NAO voltam a ser semeados (flag seed_produtos=0).
     """
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    if not _senha_banco_ok(senha):
+    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
         return RedirectResponse("/admin/pedidos?reset=senha", status_code=303)
     conn = db.conectar()
     try:
