@@ -1083,15 +1083,27 @@ def admin_backup(request: Request):
 
 
 @app.post("/admin/reset")
+def _senha_banco_ok(senha: str) -> bool:
+    """Senha SECRETA separada para operacoes destrutivas (reset/import do banco).
+
+    Nao usa ADMIN_SENHA (login do admin) — a senha de zerar o banco e outra,
+    definida na env RESET_SENHA. Se nao estiver configurada, a operacao fica
+    desabilitada (recusa sempre).
+    """
+    esperado = os.getenv("RESET_SENHA", "").strip()
+    return bool(esperado) and senha == esperado
+
+
+@app.post("/admin/reset")
 def admin_reset(request: Request, senha: str = Form("")):
     """ZERA o banco (produtos, pedidos, avisos, bloqueios, cidades) para entrar em producao.
 
-    Pede a senha do admin (ADMIN_SENHA). Config fica (PIX, horarios); produtos
-    NAO voltam a ser semeados automaticamente (flag seed_produtos=0).
+    Pede a senha SECRETA de banco (RESET_SENHA), separada do login do admin.
+    Config fica (PIX, horarios); produtos NAO voltam a ser semeados (flag seed_produtos=0).
     """
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
+    if not _senha_banco_ok(senha):
         return RedirectResponse("/admin/pedidos?reset=senha", status_code=303)
     conn = db.conectar()
     try:
@@ -1111,13 +1123,13 @@ def admin_reset(request: Request, senha: str = Form("")):
 async def admin_import(request: Request, arquivo: UploadFile = File(...), senha: str = Form("")):
     """Restaura um backup JSON gerado por /admin/backup (substitui tudo).
 
-    Tambem pede a senha do admin. Importa produtos, pedidos, bloqueios,
-    whatsapp_log, config (inclui a flag de seed), cidades e post_state
+    Tambem pede a senha SECRETA de banco (RESET_SENHA). Importa produtos, pedidos,
+    bloqueios, whatsapp_log, config (inclui a flag de seed), cidades e post_state
     preservando os IDs originais.
     """
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
+    if not _senha_banco_ok(senha):
         return RedirectResponse("/admin/pedidos?import=senha", status_code=303)
     TABELAS = ("produtos", "pedidos", "bloqueios", "whatsapp_log",
                "config", "cidades", "post_state")
