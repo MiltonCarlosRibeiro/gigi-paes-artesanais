@@ -1112,8 +1112,7 @@ def admin_reset(request: Request, senha: str = Form("")):
 async def admin_import(request: Request, arquivo: UploadFile = File(...), senha: str = Form("")):
     """Restaura um backup JSON gerado por /admin/backup (substitui tudo).
 
-    Rollback: usa a senha do ADMIN (ADMIN_SENHA) — so o reset (zerar banco)
-    exige a senha secreta separada (RESET_SENHA). Importa produtos, pedidos,
+    Rollback: usa a senha do ADMIN (ADMIN_SENHA) — a mesma do login. Importa produtos, pedidos,
     bloqueios, whatsapp_log, config (inclui a flag de seed), cidades e post_state
     preservando os IDs originais.
     """
