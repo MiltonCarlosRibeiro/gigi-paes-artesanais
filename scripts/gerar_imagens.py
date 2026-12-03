@@ -95,14 +95,8 @@ def card_produto(slug: str, nome: str, preco: float = 0.0, peso: str = "", tag: 
     for ln in linhas:
         texto_centralizado(d, W, y, ln, f_nome, INK)
         y += 74
-    # (sem preco/peso na imagem — o valor fica so embaixo no texto do card do site)
-    # tag
-    if tag:
-        f_tag = fonte(30, serif=False)
-        bbox = d.textbbox((0, 0), tag.upper(), font=f_tag)
-        tw = bbox[2] - bbox[0] + 48
-        d.rounded_rectangle([W // 2 - tw // 2, 40, W // 2 + tw // 2, 92], radius=26, fill=VERDE)
-        d.text((W // 2 - (bbox[2] - bbox[0]) / 2 - bbox[0], 56 - bbox[1]), tag.upper(), font=f_tag, fill=CREAM)
+    # (sem preco/peso/tag na imagem — a tag aparece como selo amarelo no proprio card do site,
+    #  e o valor fica so embaixo no texto do card)
     # marca d'água
     f_marca = fonte(26, serif=False)
     texto_centralizado(d, W, H - 52, "GIGI · PÃES ARTESANAIS · SÓ PIX", f_marca, VERDE)
