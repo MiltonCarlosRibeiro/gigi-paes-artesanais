@@ -87,10 +87,6 @@
               <input name="estoque" type="number" min="0" value="{{ p.estoque }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="ordem" type="number" min="0" value="{{ p.ordem }}" title="Ordem de exibição no site" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <textarea name="descricao" rows="2" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36] sm:col-span-2">{{ p.descricao }}</textarea>
-              <label class="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
-                <input type="checkbox" name="ativo" {% if p.ativo %}checked{% endif %} class="w-4 h-4 accent-[#234E36]">
-                Aparece no site (desmarque para tirar da tela)
-              </label>
               <div class="sm:col-span-2 flex gap-3">
                 <button class="flex-1 bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Salvar alterações</button>
             </form>

@@ -1024,12 +1024,13 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
 async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
                                descricao: str = Form(""), preco: float = Form(...),
                                peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ordem: int = Form(0), ativo: str = Form(""), desconto: float = Form(0)):
+                               ordem: int = Form(0), desconto: float = Form(0)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
+    # visibilidade (ativo) NAO e alterada aqui: quem controla e o save em lote na lista
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
-                                "ativo": ativo == "on", "desconto": desconto})
+                                "desconto": desconto})
     return RedirectResponse("/admin/produtos")
 
 
