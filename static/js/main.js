@@ -63,9 +63,13 @@ document.addEventListener('alpine:init', () => {
   // lista do drawer
   Alpine.data('carrinhoLista', () => ({
     get itens() { return Alpine.store('cart').itens; },
-    maximo(item) { return item.estoque || Infinity; },
+    maximo(item) {
+      // estoque 0 (ou sem numero) = 0: nao deixa adicionar alem do que existe
+      const e = parseInt(item.estoque);
+      return Number.isFinite(e) && e > 0 ? e : (Number.isFinite(e) ? 0 : Infinity);
+    },
     aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
-    diminuer(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },
+    diminuir(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },  // devolve ao estoque: msg 'ultimos itens' some quando qtd < estoque
     remover(item) { Alpine.store('cart').setQtd(item.slug, 0); },
     total() { return Alpine.store('cart').total(); }
   }));

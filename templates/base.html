@@ -97,7 +97,8 @@
                           class="w-7 h-7 text-lg leading-none">+</button>
                   <button @click="remover(item)" title="Remover item" class="w-7 h-7 text-sm font-black text-ink-soft hover:text-italia-terracota">×</button>
                 </div>
-                <p x-show="item.qtd >= maximo(item)" class="text-[10px] text-italia-terracota font-semibold mt-0.5">indisponível — sem estoque</p>
+                <p x-show="item.estoque > 0 && item.qtd >= maximo(item)" class="text-[10px] text-italia-verde font-semibold mt-0.5">últimos itens do estoque</p>
+                <p x-show="item.estoque <= 0" class="text-[10px] text-italia-terracota font-semibold mt-0.5">indisponível — sem estoque</p>
               </div>
               <p class="font-bold whitespace-nowrap" x-text="'R$ ' + (item.preco * item.qtd).toFixed(2).replace('.', ',')"></p>
             </li>
