@@ -73,9 +73,11 @@
             </div>
             <form method="post" action="/admin/pedido/{{ p.codigo }}/status" class="flex flex-wrap gap-2 content-start">
               {% for s in status_opcoes %}
+              {% if not (p.status == 'pago' and s == 'aguardando_pagamento') %}
               <button name="status" value="{{ s }}"
                 class="text-xs font-bold px-3.5 py-2 rounded-full border transition-colors
                   {% if p.status == s %}bg-[#234E36] text-white border-[#234E36]{% else %}border-black/15 hover:border-[#234E36] hover:text-[#234E36]{% endif %}">{{ s|replace('_',' ') }}</button>
+              {% endif %}
               {% endfor %}
             </form>
           </div>

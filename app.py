@@ -708,6 +708,9 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
         return RedirectResponse("/admin")
     codigo = codigo.upper()
     anterior = db.buscar_pedido(codigo)
+    # regra: pedido pago nao volta para aguardando_pagamento (so cancela ou avanca)
+    if anterior and anterior["status"] == "pago" and status == "aguardando_pagamento":
+        return RedirectResponse("/admin/pedidos")
     db.mudar_status(codigo, status)
     # Cancelou? Devolve o estoque dos itens ao freezer (so uma vez)
     if status == "cancelado" and anterior and anterior["status"] != "cancelado":
