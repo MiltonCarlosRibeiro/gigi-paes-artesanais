@@ -47,8 +47,13 @@ def http(url: str, data: dict | None = None):
     if data is not None:
         data = urllib.parse.urlencode(data).encode()
     req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        # inclui o corpo do erro da Meta (sem logar a URL com token)
+        corpo = e.read().decode(errors="replace")[:600]
+        raise RuntimeError(f"HTTP {e.code} em {url.split('?')[0]}: {corpo}") from e
 
 
 def main() -> None:
@@ -73,6 +78,7 @@ def main() -> None:
         return
 
     image_url = f"{site}/static/img/posts/post_hoje.jpg"
+    print(f"🔗 image_url usada: {image_url}")
     caption = leg.read_text(encoding="utf-8")
     print(f"📤 Criando container de midia... imagem: {image_url}")
 
