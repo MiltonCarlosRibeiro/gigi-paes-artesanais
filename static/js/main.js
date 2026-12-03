@@ -8,6 +8,21 @@ document.addEventListener('alpine:init', () => {
     abrir() { this.aberto = true; document.body.style.overflow = 'hidden'; },
     fechar() { this.aberto = false; document.body.style.overflow = ''; },
     _salvar() { localStorage.setItem('gigi_cart', JSON.stringify(this.itens)); },
+    init() {
+      // sincroniza o carrinho com os precos/estoque atuais do site
+      fetch('/api/produtos').then(r => r.json()).then(d => {
+        const mapa = {};
+        (d.produtos || []).forEach(p => { mapa[p.slug] = p; });
+        this.itens = this.itens.filter(i => mapa[i.slug]);   // produto fora do ar sai do carrinho
+        this.itens.forEach(i => {
+          const p = mapa[i.slug];
+          i.nome = p.nome;
+          i.preco = parseFloat(p.preco_efetivo) || i.preco;  // preco com desconto, igual ao backend
+          i.estoque = parseInt(p.estoque) || 0;
+        });
+        this._salvar();
+      }).catch(() => {});  // sem rede: mantem o carrinho como estava
+    },
     toast: '',
     _toastTimer: null,
     add(prod, abrir = false) {
