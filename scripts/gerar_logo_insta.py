@@ -44,8 +44,14 @@ if max_x <= min_x or max_y <= min_y:
     min_x, min_y, max_x, max_y = 0, 0, W, H
 conteudo = img.crop((min_x, min_y, max_x + 1, max_y + 1))
 
+# margem confortavel: conteudo ocupa ~62% da tela (corte circular do Instagram nao corta)
 final = Image.new("RGB", (1024, 1024), CREAM)
+ALVO = 640  # maior lado do conteudo em pixels
 cw, ch = conteudo.size
+fator = min(ALVO / cw, ALVO / ch, 1.0)
+if fator < 1.0:
+    conteudo = conteudo.resize((round(cw * fator), round(ch * fator)), Image.LANCZOS)
+    cw, ch = conteudo.size
 final.paste(conteudo, ((1024 - cw) // 2, (1024 - ch) // 2))
 final.save("static/img/logo_insta.png", optimize=True)
 print(f"ok: conteudo {cw}x{ch} centralizado em static/img/logo_insta.png")
