@@ -90,7 +90,8 @@
                 <p class="font-semibold truncate" x-text="item.nome"></p>
                 <p class="text-sm text-ink-soft" x-text="'R$ ' + item.preco.toFixed(2).replace('.', ',')"></p>
                 <div class="mt-1.5 inline-flex items-center border border-ink/15 rounded-full">
-                  <button @click="diminuir(item)" class="w-7 h-7 text-lg leading-none hover:text-italia-terracota">−</button>
+                  <button type="button" @click.prevent="diminuir(item)" aria-label="Diminuir quantidade"
+                          class="w-7 h-7 text-lg leading-none hover:text-italia-terracota select-none">−</button>
                   <span class="w-7 text-center text-sm font-bold" x-text="item.qtd"></span>
                   <button @click="aumentar(item)" :disabled="item.qtd >= maximo(item)"
                           :class="item.qtd >= maximo(item) ? 'opacity-30 cursor-not-allowed' : 'hover:text-italia-verde'"
@@ -119,7 +120,7 @@
 
   <!-- ===== TOAST: adicionado ao carrinho ===== -->
   <div x-show="$store.cart.toast" x-cloak x-text="$store.cart.toast"
-       class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-ink text-cream font-semibold text-sm px-6 py-3 rounded-full shadow-2xl transition-all"></div>
+       class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-ink text-cream font-semibold text-sm px-6 py-3 rounded-full shadow-2xl transition-all pointer-events-none"></div>
 
   <!-- ===== CONTEUDO ===== -->
   <main>
