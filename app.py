@@ -27,6 +27,20 @@ from produtos import HORA_CORTE, HORA_FORNADA
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# versao do front para cache-busting de /static (?v=...): derived do hash do git se houver
+def _versao_app() -> str:
+    try:
+        import subprocess
+        h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=BASE_DIR,
+                           capture_output=True, text=True, timeout=5).stdout.strip()
+        if h:
+            return h
+    except Exception:
+        pass
+    return str(int(time.time()))
+
+APP_VERSION = _versao_app()
+
 
 # ---------- .env manual (sem dependencia externa) ----------
 def carregar_env() -> None:
@@ -125,6 +139,8 @@ def context_base(request: Request) -> dict:
         "cfg": cfg,
         "proxima_fornada": proxima_fornada(),
         "agora": datetime.now(),
+        # versao do front para cache-busting (?v=...): troca a cada deploy com mudanca no static
+        "app_v": APP_VERSION,
     }
 
 
