@@ -89,14 +89,15 @@
               <div class="flex-1 min-w-0">
                 <p class="font-semibold truncate" x-text="item.nome"></p>
                 <p class="text-sm text-ink-soft" x-text="'R$ ' + item.preco.toFixed(2).replace('.', ',')"></p>
-                <div class="mt-1.5 inline-flex items-center border border-ink/15 rounded-full">
+                <!-- stepper em grid: cada botao numa celula propria (o glifo do - nao sobrepoe o +) -->
+                <div class="mt-1.5 grid grid-cols-4 w-max items-center border border-ink/15 rounded-full overflow-hidden">
                   <button type="button" @click.prevent="diminuir(item)" aria-label="Diminuir quantidade"
-                          class="w-7 h-7 text-lg leading-none hover:text-italia-terracota select-none">−</button>
-                  <span class="w-7 text-center text-sm font-bold" x-text="item.qtd"></span>
-                  <button @click="aumentar(item)" :disabled="item.qtd >= maximo(item)"
+                          class="w-7 h-7 text-lg leading-none hover:text-italia-terracota select-none flex items-center justify-center">−</button>
+                  <span class="w-7 h-7 text-center text-sm font-bold flex items-center justify-center" x-text="item.qtd"></span>
+                  <button type="button" @click.prevent="aumentar(item)" aria-label="Aumentar quantidade" :disabled="item.qtd >= maximo(item)"
                           :class="item.qtd >= maximo(item) ? 'opacity-30 cursor-not-allowed' : 'hover:text-italia-verde'"
-                          class="w-7 h-7 text-lg leading-none">+</button>
-                  <button @click="remover(item)" title="Remover item" class="w-7 h-7 text-sm font-black text-ink-soft hover:text-italia-terracota">×</button>
+                          class="w-7 h-7 text-lg leading-none flex items-center justify-center">+</button>
+                  <button type="button" @click.prevent="remover(item)" title="Remover item" aria-label="Remover item" class="w-7 h-7 text-sm font-black text-ink-soft hover:text-italia-terracota flex items-center justify-center">×</button>
                 </div>
                 <p x-show="item.estoque > 0 && item.qtd >= maximo(item)" class="text-[10px] text-italia-verde font-semibold mt-0.5">últimos itens do estoque</p>
                 <p x-show="item.estoque <= 0" class="text-[10px] text-italia-terracota font-semibold mt-0.5">indisponível — sem estoque</p>
