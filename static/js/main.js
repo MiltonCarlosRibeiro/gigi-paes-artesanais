@@ -88,27 +88,32 @@ document.addEventListener('alpine:init', () => {
       return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
     },
     async buscarCep() {
-      const d = (this.form.cep || '').replace(/\D/g, '');
       this.cepMsg = ''; this.cepOk = false;
+      if (!this.form.cidade) return;              // cidade vem primeiro; sem cidade, nem busca
+      const d = (this.form.cep || '').replace(/\D/g, '');
       if (d.length === 0) return;                 // CEP opcional: vazio nao faz nada
       if (d.length < 8) return;
       try {
         const resp = await fetch('/api/cep/' + d);
         const data = await resp.json();
         if (!resp.ok) { this.cepMsg = data.erro || 'CEP não encontrado.'; return; }
-        // cidade: so preenche se atendemos; senao mostra banner de regiao nao atendida
+        // o CEP precisa pertencer a cidade JÁ selecionada — nunca trocamos a cidade por conta propria
         const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         const achou = this.cidades.find(c => norm(c) === norm(data.cidade));
         if (!achou) {
-          this.form.cidade = '';
           this.cepMsg = '';
-          this.avisoEntrega = `😔 Infelizmente não atendemos ${data.cidade ? data.cidade + '/' + data.uf : 'esta região'} por enquanto. Agradecemos a compreensão! — Atendemos apenas em: ${this.cidades.join(', ')}.`;
+          this.avisoEntrega = `😔 O CEP ${d} pertence a ${data.cidade ? data.cidade + '/' + data.uf : 'outra região'}, que não está na lista: infelizmente não atendemos por enquanto ou estamos ajustando parceiros para outras cidades — nossa lista muda de vez em quando. Obrigado pela compreensão! Atendemos hoje em: ${this.cidades.join(', ')}.`;
+          return;
+        }
+        if (norm(achou) !== norm(this.form.cidade)) {
+          // CEP de outra cidade atendida: nao preenche nada e avisa
+          this.form.endereco = ''; this.form.bairro = '';
+          this.cepMsg = `O CEP informado é de ${data.cidade}, mas você selecionou ${this.form.cidade}. Corrija a cidade na lista suspensa ou o CEP.`;
           return;
         }
         this.avisoEntrega = '';
         if (data.logradouro) this.form.endereco = data.logradouro;
         if (data.bairro) this.form.bairro = data.bairro;
-        this.form.cidade = achou;
         this.cepOk = true;
         this.cepMsg = `Endereço encontrado: ${[data.logradouro, data.bairro, data.cidade + '/' + data.uf].filter(Boolean).join(', ')} — só falta o número 🙂`;
       } catch (e) {
@@ -149,9 +154,9 @@ document.addEventListener('alpine:init', () => {
       this.avisoEntrega = '';
       if (t === 'entrega') {
         // sem endereco nao da pra cotar frete: foca no primeiro campo vazio da entrega
-        const falta = !this.form.cidade ? 'cidade' : (!this.form.endereco ? 'endereco' : (!this.form.numero ? 'numero' : ''));
+        const falta = !this.form.cidade ? 'cidade' : ((this.form.cep || '').replace(/\D/g, '').length !== 8 ? 'cep' : (!this.form.endereco ? 'endereco' : (!this.form.numero ? 'numero' : '')));
         if (falta) {
-          this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
+          this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, CEP, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
           this.$nextTick(() => {
             const sel = falta === 'cidade' ? 'select' : `input[x-model="form.${falta}"]`;
             const el = document.querySelector(`[x-show="form.tipo==='entrega'"] ${sel}`) || document.querySelector(`[x-show="form.tipo==='entrega'"] input`);
@@ -165,8 +170,8 @@ document.addEventListener('alpine:init', () => {
     abrirModalEntrega() { this.modalEntrega = true; },
     validarEntrega() {
       this.avisoEntrega = '';
-      if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
-        this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
+      if (!this.form.cidade || (this.form.cep || '').replace(/\D/g, '').length !== 8 || !this.form.endereco || !this.form.numero) {
+        this.avisoEntrega = '⚠️ Preencha primeiro os dados da entrega (cidade, CEP, rua e número) — eles vão automaticamente preenchidos na sua mensagem para a loja no WhatsApp.';
         return;
       }
       this.abrirModalEntrega();
@@ -182,7 +187,7 @@ document.addEventListener('alpine:init', () => {
       this.erro = '';
       if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
       if (this.form.tipo === 'entrega') {
-        if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
+        if (!this.form.cidade || (this.form.cep || '').replace(/\D/g, '').length !== 8 || !this.form.endereco || !this.form.numero) {
           this.escolherTipo('entrega'); // foca no campo que falta + banner
           return;
         }

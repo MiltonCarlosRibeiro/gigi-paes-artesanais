@@ -282,13 +282,17 @@ async def api_pedido(request: Request):
             return JSONResponse({"erro": "Selecione a cidade para entrega."}, status_code=400)
         if not endereco or not numero:
             return JSONResponse({"erro": "Informe rua e número para entrega."}, status_code=400)
+        # CEP e obrigatorio na entrega: e o que permite cruzar o endereco com a cidade atendida
+        cep_digitos = so_digitos(body.get("cep") or "")
+        if len(cep_digitos) != 8:
+            return JSONResponse({"erro": "Informe um CEP válido (8 dígitos) para entrega."}, status_code=400)
         # cidade precisa ser uma das cidades cadastradas como atendidas
         def _norm(s: str) -> str:
             import unicodedata
             return unicodedata.normalize("NFD", (s or "").strip().lower()).encode("ascii", "ignore").decode("ascii")
         cidades_atendidas = { _norm(c["nome"]) for c in db.listar_cidades(ativas_apenas=True) }
         if _norm(cidade) not in cidades_atendidas:
-            return JSONResponse({"erro": "Infelizmente não atendemos esta região por enquanto. Agradecemos a compreensão!"}, status_code=400)
+            return JSONResponse({"erro": "Sua cidade não está na lista: infelizmente não atendemos por enquanto ou estamos ajustando parceiros para outras cidades. Nossa lista de cidades muda de vez em quando — obrigado pela compreensão!"}, status_code=400)
         # se veio CEP, confere se a cidade do CEP e atendida (ViaCEP). Falha na consulta nao bloqueia o pedido.
         cep_digitos = so_digitos(body.get("cep") or "")
         if len(cep_digitos) == 8:
@@ -297,8 +301,14 @@ async def api_pedido(request: Request):
                 with urllib.request.urlopen(f"https://viacep.com.br/ws/{cep_digitos}/json/", timeout=8) as resp:
                     dados_cep = json.loads(resp.read().decode("utf-8"))
                 cidade_cep = (dados_cep.get("localidade") or "").strip()
-                if cidade_cep and not dados_cep.get("erro") and _norm(cidade_cep) not in cidades_atendidas:
-                    return JSONResponse({"erro": f"Infelizmente não atendemos {cidade_cep} por enquanto. Agradecemos a compreensão!"}, status_code=400)
+                if cidade_cep and not dados_cep.get("erro"):
+                    # o endereco precisa pertencer a cidade escolhida na lista suspensa
+                    if _norm(cidade_cep) != _norm(cidade):
+                        return JSONResponse(
+                            {"erro": f"O endereço informado parece ser de {cidade_cep}, mas você selecionou {cidade}. Ajuste a cidade na lista suspensa para continuar."},
+                            status_code=400)
+                    if _norm(cidade_cep) not in cidades_atendidas:
+                        return JSONResponse({"erro": f"Sua cidade ({cidade_cep}) não está na lista: infelizmente não atendemos por enquanto ou estamos ajustando parceiros para outras cidades. Nossa lista de cidades muda de vez em quando — obrigado pela compreensão!"}, status_code=400)
             except Exception:
                 pass
     # data de entrega/retirada: opcional, mas se vier precisa ser valida e disponivel

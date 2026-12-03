@@ -77,26 +77,27 @@
           <p class="text-xs text-ink-soft mt-1">Retirada na fornada das {{ cfg.hora_fornada }} — te esperamos!</p>
         </div>
 
-        <!-- Entrega: CEP (opcional, auto-preenche) -> cidade -> endereco -->
+        <!-- Entrega: cidade PRIMEIRO -> CEP (opcional, auto-preenche) -> endereco -->
         <div x-show="form.tipo==='entrega'" x-collapse class="space-y-3">
           <p x-show="avisoEntrega" x-text="avisoEntrega" x-cloak
              class="text-italia-terracota font-semibold text-sm bg-italia-terracota/10 border border-italia-terracota/30 rounded-xl px-4 py-3"></p>
           <div>
-            <label class="block text-sm font-bold mb-1.5">CEP <span class="font-normal text-ink-soft">(opcional — se preencher, buscamos o endereço pra você; só Brasil)</span></label>
-            <input x-model="form.cep" @input="form.cep = mascaraCep(form.cep); buscarCep()" @blur="buscarCep()"
-                   type="text" placeholder="Ex: 00000-000" maxlength="9" inputmode="numeric"
-                   class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
-            <p x-show="cepMsg" x-text="cepMsg" :class="cepOk ? 'text-italia-verde' : 'text-italia-terracota'" class="text-xs font-semibold mt-1"></p>
-          </div>
-          <div>
-            <label class="block text-sm font-bold mb-1.5">Cidade * <span class="font-normal text-ink-soft">(primeiro a cidade, depois o endereço)</span></label>
-            <select x-model="form.cidade" :required="form.tipo==='entrega'"
+            <label class="block text-sm font-bold mb-1.5">Cidade * <span class="font-normal text-ink-soft">(escolha primeiro — só entregamos nas cidades da lista)</span></label>
+            <select x-model="form.cidade" @change="buscarCep()" :required="form.tipo==='entrega'"
                     class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
               <option value="" disabled>Selecione a cidade atendida…</option>
               <template x-for="c in cidades" :key="c">
                 <option :value="c" x-text="c"></option>
               </template>
             </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1.5">CEP * <span class="font-normal text-ink-soft">(buscamos o endereço pra você; só Brasil)</span></label>
+            <input x-model="form.cep" @input="form.cep = mascaraCep(form.cep); buscarCep()" @blur="buscarCep()"
+                   type="text" placeholder="Ex: 00000-000" maxlength="9" inputmode="numeric" :disabled="!form.cidade" :required="form.tipo==='entrega'"
+                   :class="!form.cidade ? 'opacity-50 cursor-not-allowed' : ''"
+                   class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
+            <p x-show="cepMsg" x-text="cepMsg" :class="cepOk ? 'text-italia-verde' : 'text-italia-terracota'" class="text-xs font-semibold mt-1"></p>
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
