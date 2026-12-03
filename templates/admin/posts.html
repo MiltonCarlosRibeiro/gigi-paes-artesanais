@@ -38,6 +38,26 @@
       </form>
     </div>
 
+    <div class="bg-white rounded-2xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="font-bold">⏸️ Post automático diário no Instagram</p>
+        <p class="text-sm text-[#6b6155] mt-0.5">
+          {% if pausado %}
+            Status: <span class="text-red-700 font-bold">PAUSADO</span> — o agendamento (cron) pula o post enquanto estiver assim.
+          {% else %}
+            Status: <span class="text-green-700 font-bold">ATIVO</span> — o agendamento posta todo dia às 7h (horário de Brasília).
+          {% endif %}
+        </p>
+      </div>
+      <form method="post" action="/admin/posts/pausar">
+        {% if pausado %}
+          <button class="bg-[#234E36] hover:bg-[#1a3a28] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">▶️ Retomar posts</button>
+        {% else %}
+          <button class="bg-[#C9A227] hover:bg-[#b08f1f] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">⏸️ Pausar posts</button>
+        {% endif %}
+      </form>
+    </div>
+
     {% if gerado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post gerado com sucesso — baixe a imagem e a legenda abaixo.</p>{% endif %}
     {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao gerar o post (veja os logs do servidor).</p>{% endif %}
 

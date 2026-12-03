@@ -613,7 +613,8 @@ def admin_posts(request: Request):
     ctx = context_base(request)
     ctx.update({"arquivos": arquivos,
                 "gerado": request.query_params.get("ok") == "1",
-                "erro": request.query_params.get("erro") == "1"})
+                "erro": request.query_params.get("erro") == "1",
+                "pausado": db.get_config("post_instagram_pausado", "0") == "1"})
     return templates.TemplateResponse("admin/posts.html", ctx)
 
 
@@ -628,6 +629,16 @@ def admin_posts_gerar(request: Request):
         print(f"[posts] erro ao gerar: {e}")
         return RedirectResponse("/admin/posts?erro=1")
     return RedirectResponse("/admin/posts?ok=1")
+
+
+@app.post("/admin/posts/pausar")
+def admin_posts_pausar(request: Request):
+    """Liga/desliga o post automatico diario (Cron Job pula enquanto pausado)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    atual = db.get_config("post_instagram_pausado", "0")
+    db.set_config("post_instagram_pausado", "0" if atual == "1" else "1")
+    return RedirectResponse("/admin/posts")
 
 
 @app.get("/admin/posts/ver")
@@ -1234,6 +1245,9 @@ async def automacao_postar(request: Request):
     secret = os.getenv("AUTOMACAO_SECRET", "").strip()
     if not secret or request.headers.get("X-Automacao-Secret", "") != secret:
         return JSONResponse({"erro": "nao autorizado"}, status_code=401)
+    if db.get_config("post_instagram_pausado", "0") == "1":
+        return JSONResponse({"ok": False, "pausado": True,
+                             "mensagem": "post automatico pausado pelo admin"})
     try:
         from automacao import gerar_post, publicar_instagram
         img, leg, produto = gerar_post.gerar()
