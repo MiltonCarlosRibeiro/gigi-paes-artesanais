@@ -737,11 +737,14 @@ def admin_status_get(request: Request, codigo: str, status: str = ""):
 
 
 @app.post("/admin/pedido/{codigo}/status")
-def admin_muda_status(request: Request, codigo: str, status: str = Form(...)):
+def admin_muda_status(request: Request, codigo: str, status: str = Form(...), origem: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     codigo = codigo.upper()
     anterior = db.buscar_pedido(codigo)
+    # no recibo so entram: aguardando_pagamento, pago e cancelado (demais status so na lista de pedidos)
+    if origem == "recibo" and status not in ("aguardando_pagamento", "pago", "cancelado"):
+        return RedirectResponse(f"/admin/pedido/{codigo}/recibo")
     # regra: pedido pago nao volta para aguardando_pagamento (so cancela ou avanca)
     if anterior and anterior["status"] == "pago" and status == "aguardando_pagamento":
         return RedirectResponse("/admin/pedidos")

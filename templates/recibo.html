@@ -32,7 +32,16 @@
     <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2">
       <a href="/admin/pedidos" class="text-sm hover:underline">← Pedidos</a>
       <span class="fd font-black text-lg">Recibo {{ pedido.codigo }}</span>
-      <div class="ml-auto flex flex-wrap gap-2">
+      <div class="ml-auto flex flex-wrap gap-2 items-center">
+        <!-- no recibo so entram estes 3 status (demais so na lista de pedidos) -->
+        <form method="post" action="/admin/pedido/{{ pedido.codigo }}/status" class="flex flex-wrap gap-2 items-center">
+          <input type="hidden" name="origem" value="recibo">
+          {% for s in ['aguardando_pagamento', 'pago', 'cancelado'] %}
+          <button name="status" value="{{ s }}"
+            class="text-xs font-bold px-3 py-2 rounded-full border transition-colors
+              {% if pedido.status == s %}bg-[#234E36] text-white border-[#234E36]{% else %}border-black/20 hover:border-[#234E36] hover:text-[#234E36]{% endif %}">{{ s|replace('_',' ') }}</button>
+          {% endfor %}
+        </form>
         <button onclick="window.print()" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full text-sm font-bold">🖨️ Imprimir</button>
         <button onclick="window.print()" title="No diálogo de impressão, escolha 'Salvar como PDF'" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full text-sm font-bold">📄 Salvar PDF</button>
         {% if wa_recibo %}
