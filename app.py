@@ -692,6 +692,7 @@ def admin_pedidos(request: Request, q: str = ""):
     ctx = context_base(request)
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
                 "bloqueios": db.listar_bloqueios(), "q": q,
+                "reset": request.query_params.get("reset", ""),
                 "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
@@ -1042,6 +1043,54 @@ def admin_regerar_imagens(request: Request):
     from scripts.gerar_imagens import main as gerar
     gerar()
     return RedirectResponse("/admin/produtos")
+
+
+# ---------- admin: backup e reset do banco ----------
+
+@app.get("/admin/backup")
+def admin_backup(request: Request):
+    """Baixa um JSON com TODO o estado atual do banco (ultimo set)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    conn = db.conectar()
+    try:
+        dados = {}
+        for tabela in ("produtos", "pedidos", "bloqueios", "whatsapp_log",
+                       "config", "cidades", "post_state"):
+            linhas = conn.execute(f"SELECT * FROM {tabela}").fetchall()
+            dados[tabela] = [dict(l) for l in linhas]
+    finally:
+        conn.close()
+    payload = {"gerado_em": db.agora_br(), "dados": dados}
+    nome = "gigi-backup-" + datetime.now().strftime("%Y%m%d-%H%M") + ".json"
+    return Response(json.dumps(payload, ensure_ascii=False, indent=1),
+                    media_type="application/json",
+                    headers={"Content-Disposition": f"attachment; filename={nome}"})
+
+
+@app.post("/admin/reset")
+def admin_reset(request: Request, senha: str = Form("")):
+    """ZERA o banco (produtos, pedidos, avisos, bloqueios, cidades) para entrar em producao.
+
+    Pede a senha do admin (ADMIN_SENHA). Config fica (PIX, horarios); produtos
+    NAO voltam a ser semeados automaticamente (flag seed_produtos=0).
+    """
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
+        return RedirectResponse("/admin/pedidos?reset=senha", status_code=303)
+    conn = db.conectar()
+    try:
+        for tabela in ("pedidos", "whatsapp_log", "bloqueios", "produtos",
+                       "cidades", "post_state"):
+            conn.execute(f"DELETE FROM {tabela}")
+        for c in db.CIDADES_PADRAO:
+            conn.execute("INSERT OR IGNORE INTO cidades (nome,ativa) VALUES (?,1)", (c,))
+        conn.execute("INSERT OR REPLACE INTO config (chave,valor) VALUES ('seed_produtos','0')")
+        conn.commit()
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/pedidos?reset=ok", status_code=303)
 
 
 @app.post("/admin/produto/{slug}/deletar")

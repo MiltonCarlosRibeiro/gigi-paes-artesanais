@@ -88,6 +88,35 @@
       </div>
     </section>
 
+    <!-- BACKUP & RESET DO BANCO -->
+    <section id="banco" class="bg-white rounded-2xl p-6 shadow-sm">
+      <h2 class="fd font-black text-2xl mb-1">🗄️ Backup & Reset do banco</h2>
+      <p class="text-xs text-ink-soft mb-4">Baixe o estado atual (produtos, pedidos, caixa, cidades, config) antes de qualquer operação grande.</p>
+      {% if reset == 'ok' %}<p class="mb-4 text-sm font-bold text-green-800 bg-green-100 rounded-xl px-4 py-3">✅ Banco zerado. A aplicação começa do zero: produtos, pedidos e caixa vazios (as cidades padrão voltaram).</p>{% endif %}
+      {% if reset == 'senha' %}<p class="mb-4 text-sm font-bold text-red-800 bg-red-100 rounded-xl px-4 py-3">❌ Senha incorreta — nada foi apagado.</p>{% endif %}
+      <div class="flex flex-wrap gap-3 items-center">
+        <a href="/admin/backup"
+           class="bg-[#234E36] text-white font-bold py-2.5 px-5 rounded-xl hover:bg-[#1A3A29] text-sm">⬇️ Baixar backup do banco (JSON)</a>
+        <button type="button" onclick="document.getElementById('modal-reset').showModal()"
+                class="bg-red-600 text-white font-bold py-2.5 px-5 rounded-xl hover:bg-red-700 text-sm">☠️ Zerar banco (deploy limpo)</button>
+      </div>
+      <dialog id="modal-reset" class="rounded-2xl p-0 backdrop:bg-black/50 w-[min(92vw,440px)]">
+        <form method="post" action="/admin/reset" class="p-6 space-y-4">
+          <p class="fd font-black text-xl">Zerar o banco?</p>
+          <p class="text-sm text-ink-soft">Tem certeza que deseja <b>deletar a base</b> e começar do zero a aplicação? Todos os testes saem (produtos, pedidos e caixa) e o próximo deploy já entra vazio. Isso <b>não pode ser desfeito</b> — baixe o backup antes.</p>
+          <label class="block text-sm font-bold">Senha do admin (PASSWORD)
+            <input type="password" name="senha" required autocomplete="off" placeholder="••••••••"
+                   class="mt-1 w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+          </label>
+          <div class="flex gap-3 justify-end">
+            <button type="button" onclick="document.getElementById('modal-reset').close()"
+                    class="px-5 py-2.5 rounded-xl border border-black/15 text-sm font-bold hover:bg-black/5">Cancelar</button>
+            <button type="submit" class="bg-red-600 text-white font-bold px-5 py-2.5 rounded-xl hover:bg-red-700 text-sm">Sim, deletar tudo</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+
     <!-- CIDADES ATENDIDAS (entrega) -->
     <section id="cidades">
       <h2 class="fd font-black text-3xl mb-5">Cidades atendidas para entrega</h2>

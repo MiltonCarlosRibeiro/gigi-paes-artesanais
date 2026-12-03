@@ -157,14 +157,17 @@ def init_db(seed: bool = True) -> None:
             _migrar(conn)
             if seed:
                 from produtos import PRODUTOS, CONFIG_PADRAO
-                for p in PRODUTOS:
-                    conn.execute(
-                        """INSERT OR IGNORE INTO produtos
-                           (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
-                           VALUES (?,?,?,?,?,?,?,1,?)""",
-                        (p["slug"], p["nome"], p["descricao"], p["preco"],
-                         p["peso"], p.get("tag", ""), p["estoque"], p["ordem"]),
-                    )
+                # banco zerado (reset do admin) nao volta a semear produtos demo
+                flag = conn.execute("SELECT valor FROM config WHERE chave='seed_produtos'").fetchone()
+                semear_produtos = True if flag is None else (flag["valor"] != "0")
+                if semear_produtos:
+                    for p in PRODUTOS:
+                        conn.execute(
+                            """INSERT OR IGNORE INTO produtos
+                               (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
+                               VALUES (?,?,?,?,?,?,?,1,?)""",
+                            (p["slug"], p["nome"], p["descricao"], p["preco"],
+                             p["peso"], p.get("tag", ""), p["estoque"], p["ordem"]))
                 for k, v in CONFIG_PADRAO.items():
                     conn.execute("INSERT OR IGNORE INTO config (chave,valor) VALUES (?,?)", (k, v))
                 for c in CIDADES_PADRAO:
