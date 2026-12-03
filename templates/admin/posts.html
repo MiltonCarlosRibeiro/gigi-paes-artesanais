@@ -58,6 +58,28 @@
       </form>
     </div>
 
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <p class="font-bold">⏰ Horários dos posts automáticos (horário de Brasília)</p>
+      <p class="text-sm text-[#6b6155] mt-0.5">O agendamento roda a cada 15 min e posta um produto (rotação) em cada horário salvo. Hoje são {{ horarios|length }} horário(s) cadastrado(s) — máximo 8.</p>
+      <div class="flex flex-wrap gap-2 mt-3 mb-3">
+        {% for h in horarios %}
+          <span class="inline-flex items-center gap-2 bg-[#FAF6EF] border border-black/10 rounded-full pl-4 pr-2 py-1.5 text-sm font-bold">
+            🕐 {{ h }}
+            <form method="post" action="/admin/posts/horario/remover" class="inline">
+              <input type="hidden" name="horario" value="{{ h }}">
+              <button title="Remover horário" class="w-6 h-6 rounded-full bg-[#B4432F] text-white text-xs font-black hover:bg-[#9c3826]">✖</button>
+            </form>
+          </span>
+        {% else %}
+          <span class="text-sm text-[#6b6155] italic">Nenhum horário cadastrado — padrão: 07:00.</span>
+        {% endfor %}
+      </div>
+      <form method="post" action="/admin/posts/horario/adicionar" class="flex flex-wrap items-center gap-2">
+        <input type="time" name="horario" required class="border border-black/15 rounded-xl px-4 py-2.5 text-sm font-bold bg-[#FAF6EF]">
+        <button class="bg-[#234E36] hover:bg-[#1a3a28] text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow">➕ Adicionar horário</button>
+      </form>
+    </div>
+
     {% if gerado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post gerado com sucesso — baixe a imagem e a legenda abaixo.</p>{% endif %}
     {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao gerar o post (veja os logs do servidor).</p>{% endif %}
 

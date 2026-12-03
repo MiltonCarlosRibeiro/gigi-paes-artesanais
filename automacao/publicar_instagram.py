@@ -29,6 +29,12 @@ import urllib.request
 import json
 from pathlib import Path
 
+# console do Windows (cp932/cp1252) nao aguenta emoji/acento: imprime com fallback
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 
