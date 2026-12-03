@@ -111,7 +111,7 @@
           <p class="text-sm text-ink-soft">Selecione um JSON gerado pelo "Baixar backup". <b>Atenção:</b> os dados atuais são <b>substituídos</b> pelos do arquivo (não pode ser desfeito).</p>
           <input type="file" name="arquivo" accept="application/json,.json" required
                  class="w-full text-sm border border-black/15 rounded-xl px-3 py-2.5 file:mr-3 file:rounded-lg file:border-0 file:bg-[#234E36] file:text-white file:px-3 file:py-1.5 file:text-xs file:font-bold">
-          <label class="block text-sm font-bold">Senha de segurança do banco (RESET_SENHA — diferente do login)
+          <label class="block text-sm font-bold">Senha de segurança do banco
             <input type="password" name="senha" required autocomplete="off" placeholder="••••••••"
                    class="mt-1 w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
           </label>
@@ -126,7 +126,7 @@
         <form method="post" action="/admin/reset" class="p-6 space-y-4">
           <p class="fd font-black text-xl">Zerar o banco?</p>
           <p class="text-sm text-ink-soft">Tem certeza que deseja <b>deletar a base</b> e começar do zero a aplicação? Todos os testes saem (produtos, pedidos e caixa) e o próximo deploy já entra vazio. Isso <b>não pode ser desfeito</b> — baixe o backup antes.</p>
-          <label class="block text-sm font-bold">Senha de segurança do banco (RESET_SENHA — diferente do login)
+          <label class="block text-sm font-bold">Senha de segurança do banco
             <input type="password" name="senha" required autocomplete="off" placeholder="••••••••"
                    class="mt-1 w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
           </label>
