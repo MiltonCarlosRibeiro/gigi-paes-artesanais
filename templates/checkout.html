@@ -62,13 +62,17 @@
         <div>
           <label class="block text-sm font-bold mb-2">Como vai receber?</label>
           <div class="grid grid-cols-2 gap-3">
-            <button type="button" @click="escolherTipo('entrega')"
+            <button type="button" @click="escolherTipo('entrega')" :disabled="total() < 12"
                     :class="form.tipo==='entrega' ? 'border-italia-verde bg-italia-verde/10 ring-2 ring-italia-verde/30' : 'border-ink/15'"
-                    class="rounded-xl border-2 px-4 py-3 font-semibold text-sm transition text-left">🛵 Entrega <span class="block text-[11px] font-medium text-ink-soft">valor + taxa de frete</span></button>
+                    class="rounded-xl border-2 px-4 py-3 font-semibold text-sm transition text-left disabled:opacity-40 disabled:cursor-not-allowed">🛵 Entrega <span class="block text-[11px] font-medium text-ink-soft">valor + taxa de frete</span></button>
             <button type="button" @click="escolherTipo('retirada')"
                     :class="form.tipo==='retirada' ? 'border-italia-verde bg-italia-verde/10 ring-2 ring-italia-verde/30' : 'border-ink/15'"
                     class="rounded-xl border-2 px-4 py-3 font-semibold text-sm transition text-left">🛍️ Retirada <span class="block text-[11px] font-medium text-ink-soft">sem frete</span></button>
           </div>
+          <p x-show="total() < 12" x-cloak
+             class="text-italia-terracota font-semibold text-sm bg-italia-terracota/10 border border-italia-terracota/30 rounded-xl px-4 py-3">
+            🛵 Entrega apenas para pedidos acima de <b>R$ 12,00</b> (faltam R$ <span x-text="(12 - total()).toFixed(2).replace('.', ',')"></span>). Adicione mais itens ou escolha <b>Retirada</b>.
+          </p>
         </div>
 
         <div x-show="form.tipo==='retirada'" x-collapse class="bg-italia-verde/10 border border-italia-verde/20 rounded-2xl p-4 text-sm">

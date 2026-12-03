@@ -150,6 +150,11 @@ document.addEventListener('alpine:init', () => {
     datasDisponiveis: [],
     avisoCorte: false,
     escolherTipo(t) {
+      if (t === 'entrega' && this.total() < 12) {
+        this.form.tipo = 'retirada';
+        this.avisoEntrega = '🛵 Entrega apenas para pedidos acima de R$ 12,00. Adicione mais itens ou escolha Retirada.';
+        return;
+      }
       this.form.tipo = t;
       this.avisoEntrega = '';
       if (t === 'entrega') {
@@ -187,6 +192,10 @@ document.addEventListener('alpine:init', () => {
       this.erro = '';
       if (this.itens.length === 0) { this.erro = 'Seu carrinho está vazio.'; return; }
       if (this.form.tipo === 'entrega') {
+        if (this.total() < 12) {
+          this.escolherTipo('entrega'); // mostra o aviso do minimo
+          return;
+        }
         if (!this.form.cidade || !this.form.endereco || !this.form.numero) {
           this.escolherTipo('entrega'); // foca no campo que falta + banner
           return;
