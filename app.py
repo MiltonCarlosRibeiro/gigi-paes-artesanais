@@ -1123,13 +1123,14 @@ def admin_reset(request: Request, senha: str = Form("")):
 async def admin_import(request: Request, arquivo: UploadFile = File(...), senha: str = Form("")):
     """Restaura um backup JSON gerado por /admin/backup (substitui tudo).
 
-    Tambem pede a senha SECRETA de banco (RESET_SENHA). Importa produtos, pedidos,
+    Rollback: usa a senha do ADMIN (ADMIN_SENHA) — so o reset (zerar banco)
+    exige a senha secreta separada (RESET_SENHA). Importa produtos, pedidos,
     bloqueios, whatsapp_log, config (inclui a flag de seed), cidades e post_state
     preservando os IDs originais.
     """
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    if not _senha_banco_ok(senha):
+    if senha != os.getenv("ADMIN_SENHA", "gigi123"):
         return RedirectResponse("/admin/pedidos?import=senha", status_code=303)
     TABELAS = ("produtos", "pedidos", "bloqueios", "whatsapp_log",
                "config", "cidades", "post_state")
