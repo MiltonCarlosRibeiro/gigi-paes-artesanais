@@ -104,7 +104,18 @@ def foto_produto(slug: str) -> str:
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
         if (BASE_DIR / "fotos_produtos" / f"{slug}{ext}").exists():
             return f"/fotos/{slug}{ext}"
-    return f"/static/img/produtos/{slug}.jpg"
+    if (BASE_DIR / "static" / "img" / "produtos" / f"{slug}.jpg").exists():
+        return f"/static/img/produtos/{slug}.jpg"
+    return "/static/img/logo-simbolo.svg"  # fallback seguro (nunca imagem quebrada)
+
+
+def _gerar_card(slug: str, nome: str, tag: str = "") -> None:
+    """Gera a imagem placeholder do card (logo + nome). Best-effort: nunca derruba o POST."""
+    try:
+        from scripts.gerar_imagens import card_produto
+        card_produto(slug, nome, tag=tag)
+    except Exception as e:
+        print(f"[card] nao gerou imagem de {slug}: {e}")
 
 
 def context_base(request: Request) -> dict:
@@ -1019,6 +1030,7 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
         return RedirectResponse("/admin")
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
                              "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto})
+    _gerar_card(slug, nome, tag)  # card nasce com imagem (nao depende do botao regerar)
     return RedirectResponse("/admin/produtos")
 
 
@@ -1033,6 +1045,7 @@ async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
                                 "desconto": desconto})
+    _gerar_card(slug, nome, tag)  # nome mudou? a imagem do card acompanha
     return RedirectResponse("/admin/produtos")
 
 
