@@ -282,10 +282,7 @@ async def api_pedido(request: Request):
             return JSONResponse({"erro": "Selecione a cidade para entrega."}, status_code=400)
         if not endereco or not numero:
             return JSONResponse({"erro": "Informe rua e número para entrega."}, status_code=400)
-        # CEP e obrigatorio na entrega: e o que permite cruzar o endereco com a cidade atendida
-        cep_digitos = so_digitos(body.get("cep") or "")
-        if len(cep_digitos) != 8:
-            return JSONResponse({"erro": "Informe um CEP válido (8 dígitos) para entrega."}, status_code=400)
+        # CEP e OPCIONAL na entrega. Se vier (8 digitos), cruza com a cidade selecionada via ViaCEP.
         # cidade precisa ser uma das cidades cadastradas como atendidas
         def _norm(s: str) -> str:
             import unicodedata
