@@ -102,7 +102,16 @@ def foto_post(slug: str, w: int, h: int) -> Image.Image:
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
         p = BASE / "fotos_produtos" / f"{slug}{ext}"
         if p.exists():
-            return Image.open(p).convert("RGB").resize((w, h))
+            foto = Image.open(p).convert("RGB")
+            # center-crop (igual ao object-cover do card do site): preenche
+            # 1080x1080 sem distorcer fotos que nao sao quadradas
+            fw, fh = foto.size
+            escala = max(w / fw, h / fh)
+            foto = foto.resize((round(fw * escala), round(fh * escala)),
+                               Image.LANCZOS)
+            x = (foto.width - w) // 2
+            y = (foto.height - h) // 2
+            return foto.crop((x, y, x + w, y + h))
     # arte limpa: gradiente creme suave + logomarca central
     img = Image.new("RGB", (w, h), CREAM)
     dd = ImageDraw.Draw(img)

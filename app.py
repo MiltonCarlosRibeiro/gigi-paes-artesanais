@@ -1226,6 +1226,25 @@ def health():
     return {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")}
 
 
+@app.post("/admin/automacao/postar")
+async def automacao_postar(request: Request):
+    """Endpoint para o Cron Job (Render/GitHub Actions): gera o post do dia e
+    publica no Instagram. Protegido pelo header X-Automacao-Secret, que deve
+    bater com a variavel de ambiente AUTOMACAO_SECRET."""
+    secret = os.getenv("AUTOMACAO_SECRET", "").strip()
+    if not secret or request.headers.get("X-Automacao-Secret", "") != secret:
+        return JSONResponse({"erro": "nao autorizado"}, status_code=401)
+    try:
+        from automacao import gerar_post, publicar_instagram
+        img, leg, produto = gerar_post.gerar()
+        publicar_instagram.main()
+        return JSONResponse({"ok": True, "produto": produto.get("nome"),
+                             "imagem": img.name, "legenda": leg.name})
+    except Exception as e:
+        return JSONResponse({"ok": False, "erro": f"{type(e).__name__}: {e}"},
+                            status_code=500)
+
+
 # ---------- pagina de erro amigavel (nada de tela branca / JSON cru) ----------
 from fastapi import HTTPException
 
