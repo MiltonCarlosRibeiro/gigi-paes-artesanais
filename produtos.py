@@ -31,7 +31,7 @@ PRODUTOS = [
         "slug": "rosca-hungara",
         "nome": "Rosca Húngara",
         "descricao": "Rosca doce macia, com toque de baunilha e raspas de limão. Feita à mão, como a receita húngara da família.",
-        "preco": 16.00, "peso": "60g bandeja com 4 und", "tag": "Bandeja com 4 un · R$ 4,00/un (ilustrativo)", "estoque": 10, "ordem": 4, "multiplo": 1,
+        "preco": 16.00, "peso": "60g bandeja com 4 und = 240g", "tag": "Bandeja com 4 un · R$ 4,00/un (ilustrativo)", "estoque": 10, "ordem": 4, "multiplo": 1,
     },
 ]
 
