@@ -1274,16 +1274,21 @@ def health():
     return {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")}
 
 
-@app.get("/midia/{nome}")
-def midia(nome: str):
+@app.api_route("/midia/{nome}", methods=["GET", "HEAD"])
+def midia(nome: str, request: Request):
     """Serve a imagem do post direto do banco (estavel no Render, onde o disco
-    e efemero): a API da Meta baixa a imagem por esta URL publica."""
+    e efemero): a API da Meta baixa a imagem por esta URL publica.
+    HEAD e suportado porque o crawler da Meta faz HEAD antes do GET."""
     nome = os.path.basename((nome or "").strip())
     r = db.get_imagem_post(nome)
     if not r:
         return JSONResponse({"erro": "nao encontrada"}, status_code=404)
-    return Response(content=r["dados"], media_type="image/jpeg",
-                    headers={"Cache-Control": "public, max-age=3600"})
+    headers = {"Cache-Control": "public, max-age=3600",
+               "Content-Length": str(len(r["dados"])),
+               "Accept-Ranges": "bytes"}
+    if request.method == "HEAD":
+        return Response(status_code=200, media_type="image/jpeg", headers=headers)
+    return Response(content=r["dados"], media_type="image/jpeg", headers=headers)
 
 
 @app.post("/admin/automacao/postar")
