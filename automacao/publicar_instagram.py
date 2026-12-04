@@ -72,7 +72,13 @@ def main(image_name: str = "post_hoje.jpg") -> None:
             or "http://localhost:8000").rstrip("/")
 
     img = BASE / "automacao" / "out" / "post_hoje.jpg"
-    leg = BASE / "automacao" / "out" / "legenda_hoje.txt"
+    # legenda DO post que esta sendo publicado: espelha o nome da imagem
+    # (post_20261204_145434_slug.jpg -> legenda_20261204_145434_slug.txt).
+    # Se o arquivo unico nao existir (posts antigos), cai no legenda_hoje.txt
+    stem = Path(image_name).stem
+    leg = BASE / "automacao" / "out" / f"legenda_{stem[len('post_'):]}.txt" if stem.startswith("post_") else None
+    if not leg or not leg.exists():
+        leg = BASE / "automacao" / "out" / "legenda_hoje.txt"
     if not img.exists() or not leg.exists():
         print("❌ Rode antes: python automacao/gerar_post.py")
         return

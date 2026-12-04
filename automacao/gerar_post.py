@@ -244,8 +244,11 @@ def gerar() -> tuple[Path, Path, dict]:
     d.rounded_rectangle([S - 48 - 24 - sw, 72, S - 48 - 24, 122], radius=25, fill=TERRACOTA)
     d.text((S - 48 - 24 - sw + 18, 82), selo, font=f_selo, fill=(255, 255, 255))
 
-    hoje = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y%m%d")  # data de Brasilia (servidor pode estar em UTC)
-    horamin = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%H%M")
+    # carimbo UNGICO (hora de Brasilia) usado por imagem E legenda: os dois arquivos
+    # do mesmo post carregam a mesma data+hora — nunca dessincronizam
+    agora_br = datetime.now(timezone.utc) - timedelta(hours=3)
+    hoje = agora_br.strftime("%Y%m%d")
+    horamin = agora_br.strftime("%H%M%S")  # com segundos: mesmo produto 2x no mesmo dia nao colide
     # nome unico por post (varios posts no mesmo dia nao se sobrescrevem)
     nome_img = f"post_{hoje}_{horamin}_{slug}.jpg"
     img_path = OUT / nome_img
@@ -263,7 +266,9 @@ def gerar() -> tuple[Path, Path, dict]:
     _db.salvar_imagem_post(nome_img, buf.getvalue())
 
     legenda = legenda_completa(idx, produto)
-    leg_path = OUT / f"legenda_{hoje}.txt"
+    # nome unico por post (igual ao da imagem): varios posts no mesmo dia
+    # NAO se sobrescrevem — cada post guarda a propria legenda
+    leg_path = OUT / f"legenda_{hoje}_{horamin}_{slug}.txt"
     leg_path.write_text(legenda, encoding="utf-8")
     (OUT / "legenda_hoje.txt").write_text(legenda, encoding="utf-8")
 
