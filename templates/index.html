@@ -85,7 +85,6 @@
           <div class="min-w-0">
             {% if (p.multiplo or 1) > 1 %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</span>
-            <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
             {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
             <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>
@@ -105,9 +104,19 @@
           </button>
         </div>
         {% if (p.multiplo or 1) > 1 %}
-        <p class="text-xs font-bold text-italia-verde mt-2 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
-          🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}
-        </p>
+        <div class="mt-2 relative" x-data="{ info: false }">
+          <div class="flex items-center gap-1.5">
+            <p class="text-xs font-bold text-italia-verde bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</p>
+            <button type="button" @click="info = !info" @click.outside="info = false" @keydown.escape.window="info = false"
+                    aria-label="Mais informações sobre a bandeja" title="Mais informações"
+                    class="w-5 h-5 shrink-0 cursor-pointer rounded-full border border-italia-verde/40 text-italia-verde text-[10px] font-black flex items-center justify-center hover:bg-italia-verde hover:text-cream transition-colors select-none">i</button>
+          </div>
+          <div x-cloak x-show="info" x-transition.opacity.duration.150ms
+               class="absolute bottom-full left-0 mb-2 w-56 bg-ink text-cream text-[11px] leading-relaxed rounded-xl px-3 py-2.5 shadow-xl z-20">
+            <b>⚖️ {{ p.peso }}</b> (aproximado)<br>
+            O valor do card é da bandeja com {{ p.multiplo }} unidades — venda mínima: 1 bandeja.
+          </div>
+        </div>
         {% endif %}
       </div>
     </article>
