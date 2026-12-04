@@ -1,14 +1,18 @@
 name: Post Instagram GIGI (a cada 15 min)
 
 # Dispara o endpoint do site no Render, que posta nos horarios salvos
-# (cadastre em /admin/posts). Secrets necessarios no repositorio:
+# (cadastre em /admin/posts). Secrets necessarios NO REPOSITORIO GITHUB
+# (Settings > Secrets and variables > Actions):
 #   SITE_URL          = https://gigi-paes-artesanais.onrender.com
-#   AUTOMACAO_SECRET  = o mesmo valor da env var AUTOMACAO_SECRET do Render
+#   AUTOMACAO_SECRET  = o MESMO valor da env var AUTOMACAO_SECRET do Render
 
 on:
   schedule:
     - cron: '*/15 * * * *'   # a cada 15 minutos (UTC)
   workflow_dispatch:         # permite rodar manualmente na aba Actions
+
+permissions:
+  contents: read
 
 jobs:
   postar:
@@ -16,6 +20,18 @@ jobs:
     timeout-minutes: 5         # cold start do Render free pode demorar
     steps:
       - name: Disparar post agendado
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          AUTOMACAO_SECRET: ${{ secrets.AUTOMACAO_SECRET }}
         run: |
-          curl -sS --max-time 240 -X POST "${{ secrets.SITE_URL }}/admin/automacao/postar" \
-            -H "X-Automacao-Secret: ${{ secrets.AUTOMACAO_SECRET }}"
+          if [ -z "$SITE_URL" ] || [ -z "$AUTOMACAO_SECRET" ]; then
+            echo "::error::Faltam os secrets do repositorio: SITE_URL e AUTOMACAO_SECRET. Configure em Settings > Secrets and variables > Actions (AUTOMACAO_SECRET = mesmo valor da env var no Render)."
+            exit 1
+          fi
+          echo "Disparando: $SITE_URL/admin/automacao/postar"
+          resposta=$(curl -sS --max-time 240 -f -X POST "$SITE_URL/admin/automacao/postar" \
+            -H "X-Automacao-Secret: $AUTOMACAO_SECRET") || {
+            echo "::error::Falha ao chamar o site (Render fora do ar, cold start > 240s ou secret errado). Resposta: $resposta"
+            exit 1
+          }
+          echo "Resposta do site: $resposta"
