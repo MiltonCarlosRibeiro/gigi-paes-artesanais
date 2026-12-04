@@ -290,22 +290,17 @@ document.addEventListener('alpine:init', () => {
   }));
 });
 
-// ---------- smooth scroll (Lenis) + animações ----------
+// ---------- animações (scroll nativo: sem Lenis — o smooth artificial causava engasgo/delay) ----------
 window.addEventListener('DOMContentLoaded', () => {
-  if (typeof Lenis !== 'undefined') {
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
-    function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
-    requestAnimationFrame(raf);
-  }
-
   const header = document.getElementById('header');
+  // class so muda quando cruza o limite (nada de style recalculo a cada pixel rolado);
+  // cor solida, sem backdrop-blur: blur de GPU sobre conteudo rolante travava o scroll
+  let headerSolido = false;
   const onScroll = () => {
-    if (!header) return;
-    if (window.scrollY > 40) {
-      header.classList.add('bg-cream/90', 'backdrop-blur-md', 'shadow-sm');
-    } else {
-      header.classList.remove('bg-cream/90', 'backdrop-blur-md', 'shadow-sm');
-    }
+    const solido = window.scrollY > 40;
+    if (solido === headerSolido || !header) return;
+    headerSolido = solido;
+    header.classList.toggle('header-solido', solido);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();

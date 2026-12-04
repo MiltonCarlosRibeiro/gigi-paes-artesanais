@@ -6,6 +6,9 @@
 
 html { scroll-behavior: smooth; }
 
+/* header rolado: cor solida (sem backdrop-blur — blur sobre conteudo rolante engasga o scroll) */
+#header.header-solido { background: #FAF6EF; box-shadow: 0 1px 0 rgba(43,33,24,.08), 0 10px 30px -18px rgba(43,33,24,.35); }
+
 /* scrollbar discreta */
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: #F3ECDF; }
