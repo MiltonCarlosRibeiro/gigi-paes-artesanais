@@ -71,23 +71,27 @@
         <img src="{{ p.foto }}" alt="{{ p.nome }}" loading="lazy"
              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
         {% if p.tag %}
-        <span class="absolute top-3 left-3 bg-italia-ouro text-ink text-[11px] font-bold px-3 py-1 rounded-full">{{ p.tag }}</span>
+        <span class="absolute top-4 left-4 bg-italia-ouro text-ink text-[11px] font-bold px-3 py-1 rounded-full shadow-md">{{ p.tag }}</span>
         {% endif %}
-        <span class="absolute bottom-3 right-3 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full"
+        <span class="absolute bottom-4 right-4 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full shadow-md"
+              {% if (p.multiplo or 1) > 1 %}
+              x-text="Math.max(0, Math.floor(({{ p.estoque }} - ($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0)) / {{ p.multiplo }})) + ' bandejas disp.'">{{ (p.estoque / p.multiplo)|int }} bandejas disp.</span>
+              {% else %}
               x-text="Math.max(0, {{ p.estoque }} - ($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0)) + ' disp.'">{{ p.estoque }} disp.</span>
+              {% endif %}
       </div>
-      <div class="p-5 flex flex-col flex-1">
+      <div class="p-5 pb-6 flex flex-col flex-1">
         <div class="flex items-baseline justify-between gap-2 mb-1">
           <h3 class="font-display font-bold text-lg leading-tight">{{ p.nome }}</h3>
         </div>
         <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
-        <div class="flex items-center justify-between">
+        <div class="flex items-end justify-between gap-2">
           <div>
             {% if (p.multiplo or 1) > 1 %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</span>
             <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
-            <p class="text-xs font-bold text-italia-verde mt-1 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
-              🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }} cada
+            <p class="text-xs font-bold text-italia-verde mt-2 mb-1 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
+              🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}
             </p>
             {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>

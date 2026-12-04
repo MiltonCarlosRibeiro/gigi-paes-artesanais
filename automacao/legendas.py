@@ -22,11 +22,17 @@ HASHTAGS = """
 """
 
 
+def preco_exibicao(produto: dict) -> float:
+    """Preco que aparece no post/legenda: valor da bandeja quando vende em lote."""
+    mult = int(produto.get("multiplo") or 1)
+    return produto["preco"] * mult if mult > 1 else produto["preco"]
+
+
 def legenda_completa(indice: int, produto: dict) -> str:
     base = LEGENDAS[indice % len(LEGENDAS)]
     texto = base.format(
         nome=produto["nome"],
-        preco=f"{produto['preco']:.2f}".replace(".", ","),
+        preco=f"{preco_exibicao(produto):.2f}".replace(".", ","),
         peso=produto.get("peso", ""),
         link=LINK,
     )

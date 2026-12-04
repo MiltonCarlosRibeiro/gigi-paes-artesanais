@@ -229,7 +229,8 @@ def gerar() -> tuple[Path, Path, dict]:
     # linha 2: preço à esquerda + CTA à direita, na MESMA linha
     # (a linha do nome termina antes desta — nunca há sobreposição)
     y2 = base_y + 112
-    preco_txt = f"R$ {produto['preco']:.2f}".replace(".", ",")
+    from automacao.legendas import preco_exibicao
+    preco_txt = f"R$ {preco_exibicao(produto):.2f}".replace(".", ",")
     d.text((200, y2), preco_txt, font=fonte_legivel(40), fill=OURO)
     f_cta = fonte_legivel(30)
     cta = "Peça pelo link na bio · SÓ PIX"

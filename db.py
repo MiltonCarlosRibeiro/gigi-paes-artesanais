@@ -157,7 +157,7 @@ def _migrar(conn) -> None:
     # multiplo padrao por produto (venda em lote: so em multiplos do minimo)
     try:
         conn.execute("UPDATE produtos SET multiplo=8 WHERE slug='crustoli' AND multiplo=1")
-        conn.execute("UPDATE produtos SET multiplo=3 WHERE slug='rosca-hungara' AND multiplo=1")
+        conn.execute("UPDATE produtos SET multiplo=4 WHERE slug='rosca-hungara' AND multiplo=1")
     except Exception:
         pass
 
