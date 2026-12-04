@@ -15,6 +15,7 @@ Fotos reais: coloque em fotos_produtos/{slug}.jpg (ex: fotos_produtos/ciabatta.j
 from __future__ import annotations
 
 import sys
+import json
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -164,10 +165,35 @@ def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
     desenhar_logo(img, cx, cy, escala, cor_graos=cor, cor_folhas=OURO, com_arco=False)
 
 
+def escolher_produto() -> tuple[dict, str, list]:
+    """Avanca a rotacao e escolhe um produto que AINDA NAO postou hoje (BRT).
+    Se todos os ativos ja postaram hoje, repete o da rotacao (ex: 1 produto so)."""
+    produtos = produtos_do_banco()
+    n = len(produtos)
+    idx = rotacao()  # ja avanca e persiste
+    hoje = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y-%m-%d")
+    try:
+        feitos = json.loads(db.get_config(f"post_produtos_{hoje}", "[]"))
+    except Exception:
+        feitos = []
+    if not isinstance(feitos, list):
+        feitos = []
+    for k in range(n):
+        cand = produtos[(idx + k) % n]
+        if cand["slug"] not in feitos:
+            if k > 0:
+                db.set_rotacao((idx + k) % n)
+            return cand, hoje, feitos
+    return produtos[idx % n], hoje, feitos
+
+
 def gerar() -> tuple[Path, Path, dict]:
-    idx = rotacao()
-    produto = produtos_do_banco()[idx]
+    produto, hoje, feitos = escolher_produto()
     slug = produto["slug"]
+    feitos = list(feitos)
+    if slug not in feitos:
+        feitos.append(slug)
+    db.set_config(f"post_produtos_{hoje}", json.dumps(feitos))
 
     S = 1080
     img = Image.new("RGB", (S, S), CREAM)
