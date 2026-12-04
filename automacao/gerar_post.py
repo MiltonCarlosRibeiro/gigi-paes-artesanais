@@ -216,9 +216,13 @@ def gerar() -> tuple[Path, Path, dict]:
     d.text((S - 48 - 24 - sw + 18, 82), selo, font=f_selo, fill=(255, 255, 255))
 
     hoje = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y%m%d")  # data de Brasilia (servidor pode estar em UTC)
-    img_path = OUT / f"post_{hoje}.jpg"
+    horamin = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%H%M")
+    # nome unico por post (varios posts no mesmo dia nao se sobrescrevem)
+    nome_img = f"post_{hoje}_{horamin}_{slug}.jpg"
+    img_path = OUT / nome_img
     img.save(img_path, quality=92)
     img.save(OUT / "post_hoje.jpg", quality=92)
+    img.save(POSTS_STATIC / nome_img, quality=92)   # nome unico: cada post tem sua imagem publica
     img.save(POSTS_STATIC / "post_hoje.jpg", quality=92)
 
     legenda = legenda_completa(idx, produto)

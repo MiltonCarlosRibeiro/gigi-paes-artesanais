@@ -62,7 +62,7 @@ def http(url: str, data: dict | None = None):
         raise RuntimeError(f"HTTP {e.code} em {url.split('?')[0]}: {corpo}") from e
 
 
-def main() -> None:
+def main(image_name: str = "post_hoje.jpg") -> None:
     carregar_env()
     ig_user = os.getenv("IG_USER_ID", "").strip()
     token = os.getenv("IG_ACCESS_TOKEN", "").strip()
@@ -83,7 +83,7 @@ def main() -> None:
         print(f"   Legenda pronta: {leg}")
         return
 
-    image_url = f"{site}/static/img/posts/post_hoje.jpg"
+    image_url = f"{site}/static/img/posts/{image_name}"
     print(f"🔗 image_url usada: {image_url}")
     caption = leg.read_text(encoding="utf-8")
     print(f"📤 Criando container de midia... imagem: {image_url}")

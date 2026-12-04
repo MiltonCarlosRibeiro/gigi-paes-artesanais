@@ -1313,7 +1313,7 @@ async def automacao_postar(request: Request, forcar: str = ""):
         resultados = []
         for h in slots:
             img, leg, produto = gerar_post.gerar()
-            publicar_instagram.main()
+            publicar_instagram.main(img.name)  # imagem unica por post (nome com hora+slug)
             if h != "agora":
                 db.set_config(f"post_feito_{h}", hoje)
             resultados.append({"horario": h, "produto": produto.get("nome"),
