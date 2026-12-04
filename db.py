@@ -177,10 +177,11 @@ def init_db(seed: bool = True) -> None:
                     for p in PRODUTOS:
                         conn.execute(
                             """INSERT OR IGNORE INTO produtos
-                               (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem)
-                               VALUES (?,?,?,?,?,?,?,1,?)""",
+                               (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo)
+                               VALUES (?,?,?,?,?,?,?,1,?,?,?)""",
                             (p["slug"], p["nome"], p["descricao"], p["preco"],
-                             p["peso"], p.get("tag", ""), p["estoque"], p["ordem"]))
+                             p["peso"], p.get("tag", ""), p["estoque"], p["ordem"],
+                             float(p.get("desconto", 0) or 0), int(p.get("multiplo", 1) or 1)))
                 for k, v in CONFIG_PADRAO.items():
                     conn.execute("INSERT OR IGNORE INTO config (chave,valor) VALUES (?,?)", (k, v))
                 for c in CIDADES_PADRAO:
