@@ -32,6 +32,7 @@ sys.path.insert(0, str(BASE))
 
 from automacao.legendas import legenda_completa  # noqa: E402
 from gigi_logo import desenhar_logo  # noqa: E402  (logomarca = logo-simbolo.svg)
+import db  # noqa: E402  (usado em escolher_produto/gerar)
 
 
 def produtos_do_banco() -> list:
