@@ -38,6 +38,41 @@
       </form>
     </div>
 
+    {% if postado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post enviado agora ao Instagram!</p>{% endif %}
+    {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao disparar o post (veja o banner de status abaixo).</p>{% endif %}
+    {% if pausado_msg %}<p class="bg-yellow-100 text-yellow-800 font-bold rounded-xl px-5 py-3">⏸️ Os posts automáticos estão PAUSADOS — nada será postado até retomar.</p>{% endif %}
+
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-bold">⚡ Postar agora</p>
+          <p class="text-sm text-[#6b6155] mt-0.5">Ignora os horários e dispara um post na hora (respeita a pausa).</p>
+        </div>
+        <form method="post" action="/admin/posts/postar_agora">
+          <button class="bg-[#234E36] hover:bg-[#1a3a28] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">🚀 Postar agora</button>
+        </form>
+      </div>
+      <div class="mt-4 border-t border-black/5 pt-4">
+        <p class="font-bold text-sm mb-2">📋 Status dos últimos 5 posts</p>
+        {% for p in historico %}
+          <div class="flex items-center gap-3 py-1.5 text-sm border-b border-black/5 last:border-0">
+            {% if p.ok %}
+              <span class="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center font-black text-xs shrink-0" title="Enviado">✓</span>
+            {% else %}
+              <span class="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center font-black text-xs shrink-0" title="Falhou">✕</span>
+            {% endif %}
+            <span class="text-[#6b6155] shrink-0">{{ p.hora }}</span>
+            <span class="font-semibold truncate">{{ p.produto or p.imagem or '—' }}</span>
+            <span class="ml-auto shrink-0 text-xs font-bold {% if p.ok %}text-green-700{% else %}text-red-700{% endif %}">HTTP {{ p.status }}</span>
+            {% if p.media_id %}<span class="shrink-0 text-xs text-[#6b6155]">id {{ p.media_id }}</span>{% endif %}
+            {% if p.erro %}<span class="shrink-0 text-xs text-red-500 truncate max-w-56" title="{{ p.erro }}">{{ p.erro[:40] }}…</span>{% endif %}
+          </div>
+        {% else %}
+          <p class="text-sm text-[#6b6155] italic">Nenhum post disparado ainda.</p>
+        {% endfor %}
+      </div>
+    </div>
+
     <div class="bg-white rounded-2xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
       <div>
         <p class="font-bold">⏸️ Post automático diário no Instagram</p>

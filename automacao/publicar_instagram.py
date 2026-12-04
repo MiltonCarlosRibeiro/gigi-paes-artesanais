@@ -129,8 +129,9 @@ def main(image_name: str = "post_hoje.jpg") -> None:
     })
     if r.get("id"):
         print(f"✅ Publicado no Instagram! media_id={r['id']}")
-    else:
-        print("❌ Falha ao publicar:", r)
+        return r["id"]
+    print("❌ Falha ao publicar:", r)
+    return None
 
 
 if __name__ == "__main__":

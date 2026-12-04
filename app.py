@@ -618,8 +618,11 @@ def admin_posts(request: Request):
     ctx.update({"arquivos": arquivos,
                 "gerado": request.query_params.get("ok") == "1",
                 "erro": request.query_params.get("erro") == "1",
+                "postado": request.query_params.get("postado") == "1",
+                "pausado_msg": request.query_params.get("pausado") == "1",
                 "pausado": db.get_config("post_instagram_pausado", "0") == "1",
-                "horarios": horarios})
+                "horarios": horarios,
+                "historico": _ler_historico(5)})
     return templates.TemplateResponse("admin/posts.html", ctx)
 
 
@@ -1291,6 +1294,74 @@ def midia(nome: str, request: Request):
     return Response(content=r["dados"], media_type="image/jpeg", headers=headers)
 
 
+def _registrar_historico(entry: dict) -> None:
+    """Guarda no banco o historico dos ultimos posts (max 20, mostra 5)."""
+    try:
+        hist = json.loads(db.get_config("post_historico", "[]"))
+    except Exception:
+        hist = []
+    if not isinstance(hist, list):
+        hist = []
+    hist.insert(0, entry)
+    db.set_config("post_historico", json.dumps(hist[:20]))
+
+
+def _ler_historico(limite: int = 5) -> list:
+    try:
+        return json.loads(db.get_config("post_historico", "[]"))[:limite]
+    except Exception:
+        return []
+
+
+def _executar_posts(forcar: bool) -> dict:
+    """Logica comum do cron e do botao 'Postar agora'.
+    forcar=True ignora os horarios e posta na hora. Retorna dict resultado."""
+    from automacao import gerar_post, publicar_instagram
+    BRT = timezone(timedelta(hours=-3))  # Brasilia nao tem mais horario de verao
+    agora = datetime.now(BRT)
+    hoje = agora.strftime("%Y-%m-%d")
+    horarios = _ler_horarios() or ["07:00"]
+    slots = []
+    if forcar:
+        slots = ["agora"]
+    else:
+        for h in horarios:
+            try:
+                hh, mm = map(int, str(h).split(":"))
+            except Exception:
+                continue
+            slot = agora.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if db.get_config(f"post_feito_{h}", "") == hoje:
+                continue  # ja postou nesse horario hoje
+            if slot <= agora < slot + timedelta(minutes=15):
+                slots.append(h)
+    if not slots:
+        return {"ok": True, "postado": False,
+                "motivo": "fora dos horarios salvos ou ja postou hoje",
+                "horarios": horarios, "agora_brt": agora.strftime("%H:%M")}
+    resultados = []
+    for h in slots:
+        try:
+            img, leg, produto = gerar_post.gerar()
+            media_id = publicar_instagram.main(img.name)  # imagem unica por post
+            if h != "agora":
+                db.set_config(f"post_feito_{h}", hoje)
+            item = {"horario": h, "produto": produto.get("nome"),
+                    "imagem": img.name, "ok": True}
+            resultados.append(item)
+            _registrar_historico({"hora": agora.strftime("%d/%m %H:%M"), "ok": True,
+                                  "status": 200, "produto": produto.get("nome"),
+                                  "imagem": img.name, "media_id": media_id})
+        except Exception as e:
+            msg = str(e)
+            m = re.search(r"HTTP (\d{3})", msg)
+            status = int(m.group(1)) if m else 500
+            resultados.append({"horario": h, "ok": False, "erro": msg[:200]})
+            _registrar_historico({"hora": agora.strftime("%d/%m %H:%M"), "ok": False,
+                                  "status": status, "erro": msg[:200]})
+    return {"ok": True, "postados": resultados}
+
+
 @app.post("/admin/automacao/postar")
 async def automacao_postar(request: Request, forcar: str = ""):
     """Endpoint para o Cron Job (rodar a cada 15 min, ex: */15 * * * *):
@@ -1304,41 +1375,28 @@ async def automacao_postar(request: Request, forcar: str = ""):
         return JSONResponse({"ok": False, "pausado": True,
                              "mensagem": "post automatico pausado pelo admin"})
     try:
-        from automacao import gerar_post, publicar_instagram
-        BRT = timezone(timedelta(hours=-3))  # Brasilia nao tem mais horario de verao
-        agora = datetime.now(BRT)
-        hoje = agora.strftime("%Y-%m-%d")
-        horarios = _ler_horarios() or ["07:00"]
-        slots = []
-        if forcar == "1":
-            slots = ["agora"]
-        else:
-            for h in horarios:
-                try:
-                    hh, mm = map(int, str(h).split(":"))
-                except Exception:
-                    continue
-                slot = agora.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                if db.get_config(f"post_feito_{h}", "") == hoje:
-                    continue  # ja postou nesse horario hoje
-                if slot <= agora < slot + timedelta(minutes=15):
-                    slots.append(h)
-        if not slots:
-            return JSONResponse({"ok": True, "postado": False,
-                                 "motivo": "fora dos horarios salvos ou ja postou hoje",
-                                 "horarios": horarios, "agora_brt": agora.strftime("%H:%M")})
-        resultados = []
-        for h in slots:
-            img, leg, produto = gerar_post.gerar()
-            publicar_instagram.main(img.name)  # imagem unica por post (nome com hora+slug)
-            if h != "agora":
-                db.set_config(f"post_feito_{h}", hoje)
-            resultados.append({"horario": h, "produto": produto.get("nome"),
-                               "imagem": img.name})
-        return JSONResponse({"ok": True, "postados": resultados})
+        return JSONResponse(_executar_posts(forcar=forcar == "1"))
     except Exception as e:
         return JSONResponse({"ok": False, "erro": f"{type(e).__name__}: {e}"},
                             status_code=500)
+
+
+@app.post("/admin/posts/postar_agora")
+def admin_posts_postar_agora(request: Request):
+    """Botao 'Postar agora' do painel: ignora os horarios e posta na hora."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    if db.get_config("post_instagram_pausado", "0") == "1":
+        return RedirectResponse("/admin/posts?pausado=1")
+    try:
+        resultado = _executar_posts(forcar=True)
+        if resultado.get("postados"):
+            return RedirectResponse("/admin/posts?postado=1")
+        return RedirectResponse("/admin/posts")
+    except Exception as e:
+        _registrar_historico({"hora": datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m %H:%M"),
+                              "ok": False, "status": 500, "erro": str(e)[:200]})
+        return RedirectResponse("/admin/posts?erro=1")
 
 
 # ---------- pagina de erro amigavel (nada de tela branca / JSON cru) ----------
