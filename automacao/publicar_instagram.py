@@ -83,7 +83,8 @@ def main(image_name: str = "post_hoje.jpg") -> None:
         print(f"   Legenda pronta: {leg}")
         return
 
-    image_url = f"{site}/static/img/posts/{image_name}"
+    # imagem servida por /midia/{nome} (vem do banco — estavel no Render)
+    image_url = f"{site}/midia/{image_name}"
     print(f"🔗 image_url usada: {image_url}")
     caption = leg.read_text(encoding="utf-8")
     print(f"📤 Criando container de midia... imagem: {image_url}")

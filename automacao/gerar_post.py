@@ -225,6 +225,14 @@ def gerar() -> tuple[Path, Path, dict]:
     img.save(POSTS_STATIC / nome_img, quality=92)   # nome unico: cada post tem sua imagem publica
     img.save(POSTS_STATIC / "post_hoje.jpg", quality=92)
 
+    # guarda a imagem no banco tambem: no Render o disco e efemero e a Meta
+    # precisa baixar de uma URL publica estavel (servida por /midia/{nome})
+    import io
+    import db as _db
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92)
+    _db.salvar_imagem_post(nome_img, buf.getvalue())
+
     legenda = legenda_completa(idx, produto)
     leg_path = OUT / f"legenda_{hoje}.txt"
     leg_path.write_text(legenda, encoding="utf-8")

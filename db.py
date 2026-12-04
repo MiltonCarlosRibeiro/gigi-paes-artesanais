@@ -89,6 +89,11 @@ CREATE TABLE IF NOT EXISTS post_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     ultimo_indice INTEGER NOT NULL DEFAULT -1
 );
+CREATE TABLE IF NOT EXISTS post_images (
+    nome TEXT PRIMARY KEY,
+    dados BLOB NOT NULL,
+    criado_em TEXT NOT NULL
+);
 """
 
 
@@ -397,3 +402,17 @@ def get_rotacao() -> int:
 def set_rotacao(i: int) -> None:
     execute("INSERT INTO post_state (id, ultimo_indice) VALUES (1, ?) "
             "ON CONFLICT(id) DO UPDATE SET ultimo_indice=excluded.ultimo_indice", (i,))
+
+
+# ---------- imagens dos posts (servidas por /midia/... direto do banco) ----------
+# no Render o disco e efemero e pode haver mais de uma instancia: gravar a
+# imagem no banco (Turso) garante que a URL publica existe em qualquer instancia
+
+def salvar_imagem_post(nome: str, dados: bytes) -> None:
+    execute("INSERT INTO post_images (nome,dados,criado_em) VALUES (?,?,?) "
+            "ON CONFLICT(nome) DO UPDATE SET dados=excluded.dados, criado_em=excluded.criado_em",
+            (nome, dados, datetime.utcnow().isoformat()))
+
+
+def get_imagem_post(nome: str):
+    return query("SELECT dados, criado_em FROM post_images WHERE nome = ?", (nome,), um=True)

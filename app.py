@@ -1274,6 +1274,18 @@ def health():
     return {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")}
 
 
+@app.get("/midia/{nome}")
+def midia(nome: str):
+    """Serve a imagem do post direto do banco (estavel no Render, onde o disco
+    e efemero): a API da Meta baixa a imagem por esta URL publica."""
+    nome = os.path.basename((nome or "").strip())
+    r = db.get_imagem_post(nome)
+    if not r:
+        return JSONResponse({"erro": "nao encontrada"}, status_code=404)
+    return Response(content=r["dados"], media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.post("/admin/automacao/postar")
 async def automacao_postar(request: Request, forcar: str = ""):
     """Endpoint para o Cron Job (rodar a cada 15 min, ex: */15 * * * *):
