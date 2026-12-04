@@ -61,15 +61,24 @@
 
         <div>
           <label class="block text-sm font-bold mb-2">Como vai receber?</label>
-          <div class="grid grid-cols-1 gap-3">
+          <div class="grid grid-cols-2 gap-3">
             <button type="button" @click="escolherTipo('entrega')" :disabled="total() < 12"
                     :class="form.tipo==='entrega' ? 'border-italia-verde bg-italia-verde/10 ring-2 ring-italia-verde/30' : 'border-ink/15'"
                     class="rounded-xl border-2 px-4 py-3 font-semibold text-sm transition text-left disabled:opacity-40 disabled:cursor-not-allowed">🛵 Entrega <span class="block text-[11px] font-medium text-ink-soft">valor + taxa de frete</span></button>
+            <button type="button" @click="escolherTipo('retirada')"
+                    :class="form.tipo==='retirada' ? 'border-italia-verde bg-italia-verde/10 ring-2 ring-italia-verde/30' : 'border-ink/15'"
+                    class="rounded-xl border-2 px-4 py-3 font-semibold text-sm transition text-left">🛍️ Retirada <span class="block text-[11px] font-medium text-ink-soft">sem frete</span></button>
           </div>
           <p x-show="itens.length > 0 && total() < 12" x-cloak
              class="text-italia-terracota font-semibold text-sm bg-italia-terracota/10 border border-italia-terracota/30 rounded-xl px-4 py-3 mt-2">
-            🛵 Pedido mínimo para entrega: <b>R$ 12,00</b> (faltam R$ <span x-text="(12 - total()).toFixed(2).replace('.', ',')"></span>). Adicione mais itens.
+            🛵 Entrega apenas para pedidos acima de <b>R$ 12,00</b> (faltam R$ <span x-text="(12 - total()).toFixed(2).replace('.', ',')"></span>). Adicione mais itens ou escolha <b>Retirada</b>.
           </p>
+        </div>
+
+        <div x-show="form.tipo==='retirada'" x-collapse class="bg-italia-verde/10 border border-italia-verde/20 rounded-2xl p-4 text-sm">
+          <p class="font-bold text-italia-verde mb-1">📍 Retirada no nosso endereço</p>
+          <p class="text-ink-soft">{{ cfg.endereco_retirada }}</p>
+          <p class="text-xs text-ink-soft mt-1">Retirada na fornada das {{ cfg.hora_fornada }} — te esperamos!</p>
         </div>
 
         <!-- Entrega: cidade PRIMEIRO -> CEP (opcional, auto-preenche) -> endereco -->
@@ -116,7 +125,7 @@
 
         <div class="grid sm:grid-cols-2 gap-5">
           <div>
-            <label class="block text-sm font-bold mb-1.5" 'Data da entrega'></label>
+            <label class="block text-sm font-bold mb-1.5" x-text="form.tipo==='entrega' ? 'Data da entrega' : 'Data da retirada'"></label>
             <select x-model="form.data_entrega"
                     class="w-full rounded-xl border border-ink/15 bg-cream/60 px-4 py-3 outline-none focus:border-italia-verde focus:ring-2 focus:ring-italia-verde/20 transition">
               <option value="">Escolha uma data disponível…</option>
@@ -156,7 +165,7 @@
         <button type="submit" :disabled="enviando || itens.length===0"
                 class="w-full bg-italia-verde hover:bg-italia-verdeesc disabled:opacity-50 text-cream font-bold text-lg py-4 rounded-full transition-all hover:scale-[1.01] shadow-lg shadow-italia-verde/25">
           <span x-show="!enviando && form.tipo==='entrega'">🛵 Checkout da entrega — cotar frete no WhatsApp</span>
-          <span x-show="!enviando">Finalizar pedido →</span>
+          <span x-show="!enviando && form.tipo==='retirada'">Finalizar pedido →</span>
           <span x-show="enviando">Finalizando...</span>
         </button>
         <p class="text-center text-xs text-ink-soft">Ao continuar você concorda que o pagamento é <b>exclusivamente via PIX</b>.</p>

@@ -174,12 +174,12 @@ document.addEventListener('alpine:init', () => {
     datasDisponiveis: [],
     avisoCorte: false,
     escolherTipo(t) {
-      // so existe entrega: o tipo e sempre 'entrega'
-      this.form.tipo = 'entrega';
-      if (this.total() < 12) {
-        this.avisoEntrega = '🛵 Pedido mínimo para entrega: R$ 12,00. Adicione mais itens ao carrinho.';
+      if (t === 'entrega' && this.total() < 12) {
+        this.form.tipo = 'retirada';
+        this.avisoEntrega = '🛵 Entrega apenas para pedidos acima de R$ 12,00. Adicione mais itens ou escolha Retirada.';
         return;
       }
+      this.form.tipo = t;
       this.avisoEntrega = '';
       if (t === 'entrega') {
         // sem endereco nao da pra cotar frete: foca no primeiro campo vazio da entrega
