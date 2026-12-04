@@ -25,13 +25,13 @@ PRODUTOS = [
         "slug": "crustoli",
         "nome": "Crustoli da Vó",
         "descricao": "Massa frita dourada, polvilhada com açúcar e canela. A receita da vó Amélia (vó Mélia), do jeitinho dela. Venda mínima: embalagem com 8 und.",
-        "preco": 1.80, "peso": "15g cada (0,015kg) · emb. 8 und ≈ 120g (0,120kg)", "tag": "Embalagem com 8 un (mín. 8)", "estoque": 80, "ordem": 3, "multiplo": 8,
+        "preco": 1.80, "peso": "0,015g bandeja de 8 und ≈ 0,120g", "tag": "Embalagem com 8 un (mín. 8)", "estoque": 80, "ordem": 3, "multiplo": 8,
     },
     {
         "slug": "rosca-hungara",
         "nome": "Rosca Húngara",
         "descricao": "Rosca doce macia, com toque de baunilha e raspas de limão. Feita à mão, como a receita húngara da família.",
-        "preco": 4.00, "peso": "60g cada · bandeja com 3 und", "tag": "Bandeja com 3 un (mín. 3)", "estoque": 30, "ordem": 4, "multiplo": 3,
+        "preco": 4.00, "peso": "60g bandeja com 3 und", "tag": "Bandeja com 3 un (mín. 3)", "estoque": 30, "ordem": 4, "multiplo": 3,
     },
 ]
 

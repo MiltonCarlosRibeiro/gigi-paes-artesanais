@@ -83,19 +83,19 @@
         <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
         <div class="flex items-center justify-between">
           <div>
-            {% if p.tem_desconto %}
+            {% if (p.multiplo or 1) > 1 %}
+            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</span>
+            <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
+            <p class="text-xs font-bold text-italia-verde mt-1 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
+              🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }} cada
+            </p>
+            {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
             <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>
             <span class="ml-1 text-[10px] font-bold bg-italia-terracota/10 text-italia-terracota px-1.5 py-0.5 rounded-full">-R$ {{ "%.2f"|format(p.desconto)|replace(".", ",") }}</span>
             {% else %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
-            {% endif %}
             <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
-            {% if (p.multiplo or 1) > 1 %}
-            <p class="text-xs font-bold text-italia-verde mt-1 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
-              🧺 {{ p.multiplo }} un = R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}
-              <span class="font-semibold text-ink-soft">(R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }} cada · mín. {{ p.multiplo }})</span>
-            </p>
             {% endif %}
           </div>
           <button
