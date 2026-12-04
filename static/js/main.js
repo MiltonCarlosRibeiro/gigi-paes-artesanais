@@ -174,12 +174,12 @@ document.addEventListener('alpine:init', () => {
     datasDisponiveis: [],
     avisoCorte: false,
     escolherTipo(t) {
-      if (t === 'entrega' && this.total() < 12) {
-        this.form.tipo = 'retirada';
-        this.avisoEntrega = '🛵 Entrega apenas para pedidos acima de R$ 12,00. Adicione mais itens ou escolha Retirada.';
+      // so existe entrega: o tipo e sempre 'entrega'
+      this.form.tipo = 'entrega';
+      if (this.total() < 12) {
+        this.avisoEntrega = '🛵 Pedido mínimo para entrega: R$ 12,00. Adicione mais itens ao carrinho.';
         return;
       }
-      this.form.tipo = t;
       this.avisoEntrega = '';
       if (t === 'entrega') {
         // sem endereco nao da pra cotar frete: foca no primeiro campo vazio da entrega
@@ -235,6 +235,7 @@ document.addEventListener('alpine:init', () => {
       await this.finalizar();
     },
     async finalizar() {
+      this.avisoEntrega = '';   // limpa banner antigo antes de enviar
       if (this.form.data_entrega && this.bloqueios.includes(this.form.data_entrega)) {
         this.erro = 'Não atendemos nessa data. Escolha outra data no calendário.';
         return;
@@ -254,6 +255,7 @@ document.addEventListener('alpine:init', () => {
         const data = await resp.json();
         if (!resp.ok) { this.erro = data.erro || 'Não foi possível registrar o pedido.'; this.enviando = false; return; }
         Alpine.store('cart').limpar();
+        this.avisoEntrega = '';   // pedido feito: banner de minimo nao fica grudado
         window.location.href = data.acompanhar;   // tela com QR Code do valor completo (pedido + frete)
       } catch (e) {
         this.erro = 'Falha de conexão. Tente de novo.';

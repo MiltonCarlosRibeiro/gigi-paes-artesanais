@@ -373,10 +373,10 @@ async def api_pedido(request: Request):
         return JSONResponse({"erro": "Carrinho inválido."}, status_code=400)
 
     total = round(total, 2)
-    # entrega tem pedido minimo de R$ 12,00 (itens, sem frete)
+    # entrega tem pedido minimo de R$ 12,00 (total do carrinho, sem frete)
     if tipo == "entrega" and total < 12:
         return JSONResponse(
-            {"erro": "Entrega apenas para pedidos acima de R$ 12,00. Adicione mais itens ou escolha Retirada."},
+            {"erro": "Pedido mínimo para entrega: R$ 12,00. Adicione mais itens."},
             status_code=400)
     total_pago = round(total + frete, 2)
     pedido = db.criar_pedido({
