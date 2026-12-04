@@ -37,16 +37,17 @@
     <!-- NOVO PRODUTO -->
     <section class="bg-white rounded-2xl p-6 shadow-sm">
       <h2 class="fd font-black text-2xl mb-4">+ Novo produto</h2>
-      <form method="post" action="/admin/produto/novo" class="grid sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
-        <input name="nome" required placeholder="Nome (ex: Rosca Doce)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="preco" required type="number" step="0.01" min="0" placeholder="Preço R$" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="desconto" type="number" step="0.01" min="0" value="0" placeholder="Desconto R$ (0 = sem)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="peso" placeholder="Peso (ex: 500g)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="tag" placeholder="Tag (ex: Novo)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="estoque" type="number" min="0" value="0" placeholder="Estoque" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-        <input name="multiplo" type="number" min="1" value="1" placeholder="Lote mín. (1 = qq qtd)" title="Venda em lote: só aceita qtd múltipla deste nº (ex: 8)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+      <form method="post" action="/admin/produto/novo" class="grid sm:grid-cols-3 lg:grid-cols-4 gap-3 items-end">
+        <input name="nome" required placeholder="Nome (ex: Rosca Doce)" title="Nome do produto como aparece no card" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="preco" required type="number" step="0.01" min="0" placeholder="Preço R$" title="Preço em R$ do card. Produto vendido em lote (ex: bandeja de 8): informe o preço de CADA unidade — o site multiplica pelo lote e mostra o valor da bandeja" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="desconto" type="number" step="0.01" min="0" value="0" placeholder="Desconto R$ (0 = sem)" title="Desconto em R$ abatido do preço (0 = sem desconto). O site mostra o valor antigo riscado" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="peso" placeholder="Peso (ex: 500g)" title="Peso/aproximação mostrado no balão do botão info (i) do card. Ex: 500g ou bandeja de 8 und ≈ 0,120g" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="tag" placeholder="Tag (ex: Novo)" title="Etiqueta dourada no topo da foto. Vazio = sem etiqueta" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="estoque" type="number" min="0" value="0" placeholder="Estoque" title="Estoque em UNIDADES. Produto em lote (ex: bandeja de 8): informe o total de unidades, não de bandejas" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="multiplo" type="number" min="1" value="1" placeholder="Lote mín. (1 = qq qtd)" title="Venda em lote: só aceita quantidades múltiplas deste número. Ex: 8 = vende 8, 16, 24...; 1 = vende qualquer quantidade" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="selo" placeholder="Selo (ex: a unidade)" title="Texto do selo verde acima do preço no card. Ex: a unidade, bandeja de 8 un. Vazio = o site escolhe: 'bandeja de N un' (com lote) ou 'a unidade'" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <button class="bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Criar</button>
-        <textarea name="descricao" placeholder="Descrição curta" class="sm:col-span-3 lg:col-span-6 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]" rows="2"></textarea>
+        <textarea name="descricao" placeholder="Descrição curta (mostrada no card)" title="Descrição curta mostrada no card do produto" class="sm:col-span-3 lg:col-span-3 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]" rows="2"></textarea>
       </form>
     </section>
 
@@ -80,15 +81,16 @@
           </summary>
           <div class="border-t border-black/5 p-5 grid gap-4 lg:grid-cols-2">
             <form method="post" action="/admin/produto/{{ p.slug }}/editar" class="grid sm:grid-cols-2 gap-3 content-start">
-              <input name="nome" value="{{ p.nome }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#234E36] sm:col-span-2">
-              <input name="preco" type="number" step="0.01" min="0" value="{{ p.preco }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="nome" value="{{ p.nome }}" title="Nome do produto como aparece no card" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#234E36] sm:col-span-2">
+              <input name="preco" type="number" step="0.01" min="0" value="{{ p.preco }}" title="Preço em R$ do card. Produto em lote (ex: bandeja de 8): informe o preço de CADA unidade — o site multiplica pelo lote" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="desconto" type="number" step="0.01" min="0" value="{{ p.desconto or 0 }}" title="Desconto em R$ abatido do preço (o site mostra o valor antigo riscado)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <input name="peso" value="{{ p.peso }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <input name="tag" value="{{ p.tag }}" placeholder="Tag" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <input name="estoque" type="number" min="0" value="{{ p.estoque }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <input name="ordem" type="number" min="0" value="{{ p.ordem }}" title="Ordem de exibição no site" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <input name="multiplo" type="number" min="1" value="{{ p.multiplo or 1 }}" title="Venda em lote: só aceita quantidades múltiplas deste número (mínimo). Ex: 8 = vende só 8, 16, 24..." class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
-              <textarea name="descricao" rows="2" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36] sm:col-span-2">{{ p.descricao }}</textarea>
+              <input name="peso" value="{{ p.peso }}" title="Peso/aproximação mostrado no balão do botão info (i). Ex: 500g ou bandeja de 8 und ≈ 0,120g" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="tag" value="{{ p.tag }}" placeholder="Tag" title="Etiqueta dourada no topo da foto. Vazio = sem etiqueta" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="estoque" type="number" min="0" value="{{ p.estoque }}" title="Estoque em UNIDADES. Produto em lote (ex: bandeja de 8): informe o total de unidades, não de bandejas" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="ordem" type="number" min="0" value="{{ p.ordem }}" title="Ordem de exibição no site (menor aparece primeiro)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="multiplo" type="number" min="1" value="{{ p.multiplo or 1 }}" title="Venda em lote: só aceita quantidades múltiplas deste número (mínimo). Ex: 8 = vende só 8, 16, 24...; 1 = vende qualquer quantidade" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="selo" value="{{ p.selo or '' }}" placeholder="Selo (ex: a unidade)" title="Texto do selo verde acima do preço no card. Ex: a unidade, bandeja de 8 un. Vazio = o site escolhe: 'bandeja de N un' (com lote) ou 'a unidade'" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <textarea name="descricao" rows="2" title="Descrição curta mostrada no card do produto" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36] sm:col-span-2">{{ p.descricao }}</textarea>
               <div class="sm:col-span-2 flex gap-3">
                 <button class="flex-1 bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Salvar alterações</button>
             </form>

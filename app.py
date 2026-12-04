@@ -1100,12 +1100,13 @@ def admin_produtos(request: Request):
 @app.post("/admin/produto/novo")
 async def admin_produto_novo(request: Request, nome: str = Form(...), descricao: str = Form(""),
                               preco: float = Form(...), peso: str = Form(""), tag: str = Form(""),
-                              estoque: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1)):
+                              estoque: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1),
+                              selo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
                              "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto,
-                             "multiplo": multiplo})
+                             "multiplo": multiplo, "selo": selo})
     _gerar_card(slug, nome, tag)  # card nasce com imagem (nao depende do botao regerar)
     return RedirectResponse("/admin/produtos")
 
@@ -1114,13 +1115,14 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
 async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
                                descricao: str = Form(""), preco: float = Form(...),
                                peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ordem: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1)):
+                               ordem: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1),
+                               selo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     # visibilidade (ativo) NAO e alterada aqui: quem controla e o save em lote na lista
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
-                                "desconto": desconto, "multiplo": multiplo})
+                                "desconto": desconto, "multiplo": multiplo, "selo": selo})
     _gerar_card(slug, nome, tag)  # nome mudou? a imagem do card acompanha
     return RedirectResponse("/admin/produtos")
 

@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS produtos (
     ativo INTEGER NOT NULL DEFAULT 1,
     ordem INTEGER NOT NULL DEFAULT 0,
     desconto REAL NOT NULL DEFAULT 0,          -- valor em R$ abatido do preco (0 = sem desconto)
-    multiplo INTEGER NOT NULL DEFAULT 1        -- venda em lote: so aceita qtd multipla deste numero (minimo)
+    multiplo INTEGER NOT NULL DEFAULT 1,       -- venda em lote: so aceita qtd multipla deste numero (minimo)
+    selo TEXT NOT NULL DEFAULT ''              -- texto do selo verde acima do preco (ex: bandeja de 8 un, a unidade)
 );
 CREATE TABLE IF NOT EXISTS pedidos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -156,7 +157,8 @@ def _migrar(conn) -> None:
     """Adiciona colunas novas em bancos ja existentes (ALTER TABLE nao tem IF NOT EXISTS)."""
     colunas = {
         "produtos": [("desconto", "REAL NOT NULL DEFAULT 0"),
-                     ("multiplo", "INTEGER NOT NULL DEFAULT 1")],
+                     ("multiplo", "INTEGER NOT NULL DEFAULT 1"),
+                     ("selo", "TEXT NOT NULL DEFAULT ''")],
         "pedidos": [
             ("cidade", "TEXT NOT NULL DEFAULT ''"),
             ("numero", "TEXT NOT NULL DEFAULT ''"),
@@ -303,12 +305,12 @@ def slugify(texto: str) -> str:
 def criar_produto(p: dict) -> str:
     slug = p.get("slug") or slugify(p["nome"])
     execute(
-        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo)
-           VALUES (?,?,?,?,?,?,?,1,?,?,?)""",
+        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo,selo)
+           VALUES (?,?,?,?,?,?,?,1,?,?,?,?)""",
         (slug, p["nome"], p.get("descricao", ""), float(p["preco"]),
          p.get("peso", ""), p.get("tag", ""), int(p.get("estoque", 0)),
          int(p.get("ordem", 99)), float(p.get("desconto", 0) or 0),
-         int(p.get("multiplo", 1) or 1)),
+         int(p.get("multiplo", 1) or 1), p.get("selo", "")),
     )
     return slug
 
@@ -319,7 +321,7 @@ def deletar_produto(slug: str) -> None:
 
 def atualizar_produto(slug: str, campos: dict) -> None:
     sets, vals = [], []
-    for k in ("nome", "descricao", "peso", "tag"):
+    for k in ("nome", "descricao", "peso", "tag", "selo"):
         if k in campos:
             sets.append(f"{k} = ?"); vals.append(campos[k])
     if "preco" in campos:

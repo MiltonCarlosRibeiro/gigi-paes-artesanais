@@ -81,32 +81,30 @@
           <h3 class="font-display font-bold text-lg leading-tight">{{ p.nome }}</h3>
         </div>
         <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
-        {% if (p.multiplo or 1) > 1 %}
+        {% set mult = p.multiplo or 1 %}
         <div class="mb-2 relative" x-data="{ info: false }">
           <div class="flex items-center gap-1.5">
-            <p class="text-xs font-bold text-italia-verde bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">bandeja de {{ p.multiplo }} un</p>
+            <p class="text-xs font-bold text-italia-verde bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">{{ p.selo or ('bandeja de ' ~ mult ~ ' un' if mult > 1 else 'a unidade') }}</p>
             <button type="button" @click="info = !info" @click.outside="info = false" @keydown.escape.window="info = false"
-                    aria-label="Mais informações sobre a bandeja" title="Mais informações"
+                    aria-label="Mais informações" title="Mais informações"
                     class="w-5 h-5 shrink-0 cursor-pointer rounded-full border border-italia-verde/40 text-italia-verde text-[10px] font-black flex items-center justify-center hover:bg-italia-verde hover:text-cream transition-colors select-none">i</button>
           </div>
           <div x-cloak x-show="info" x-transition.opacity.duration.150ms
-               class="absolute bottom-full left-0 mb-2 w-56 bg-ink text-cream text-[11px] leading-relaxed rounded-xl px-3 py-2.5 shadow-xl z-20">
-            <b>⚖️ {{ p.peso }}</b> (aproximado)<br>
-            O valor do card é da bandeja com {{ p.multiplo }} unidades — venda mínima: 1 bandeja.
+               class="absolute bottom-full left-0 mb-2 w-56 bg-white text-ink border border-ink/10 rounded-xl px-3 py-2.5 shadow-lg shadow-ink/20 ring-1 ring-black/5 z-20">
+            <b class="text-ink">⚖️ {{ p.peso }}</b> <span class="text-ink-soft">(aproximado)</span><br>
+            <span class="text-ink-soft">{% if mult > 1 %}O valor do card é da bandeja com {{ mult }} unidades — venda mínima: 1 bandeja.{% else %}O valor do card é por unidade.{% endif %}</span>
           </div>
         </div>
-        {% endif %}
         <div class="flex items-end justify-between gap-2">
           <div class="min-w-0">
-            {% if (p.multiplo or 1) > 1 %}
-            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</span>
+            {% if mult > 1 %}
+            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * mult)|replace(".", ",") }}</span>
             {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
             <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>
             <span class="ml-1 text-[10px] font-bold bg-italia-terracota/10 text-italia-terracota px-1.5 py-0.5 rounded-full">-R$ {{ "%.2f"|format(p.desconto)|replace(".", ",") }}</span>
             {% else %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
-            <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
             {% endif %}
           </div>
           <button
