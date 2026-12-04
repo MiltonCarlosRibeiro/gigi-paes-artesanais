@@ -89,14 +89,29 @@ def main(image_name: str = "post_hoje.jpg") -> None:
     caption = leg.read_text(encoding="utf-8")
     print(f"📤 Criando container de midia... imagem: {image_url}")
 
-    r = http(f"https://graph.facebook.com/v21.0/{ig_user}/media", {
-        "image_url": image_url,
-        "caption": caption[:2200],
-        "access_token": token,
-    })
-    creation_id = r.get("id")
+    # retry: no Render free o cold start pode fazer a Meta nao conseguir baixar
+    # a imagem na primeira tentativa (erro 9004 "obter a mídia") — espera e tenta de novo
+    creation_id = None
+    ultimo_erro = None
+    for tentativa in range(1, 4):
+        try:
+            r = http(f"https://graph.facebook.com/v21.0/{ig_user}/media", {
+                "image_url": image_url,
+                "caption": caption[:2200],
+                "access_token": token,
+            })
+            creation_id = r.get("id")
+            break
+        except RuntimeError as e:
+            ultimo_erro = e
+            msg = str(e)
+            if "9004" in msg or "midia" in msg.lower():
+                print(f"   tentativa {tentativa}/3 falhou ao baixar a midia; aguardando 5s...")
+                time.sleep(5)
+                continue
+            raise
     if not creation_id:
-        print("❌ Falha ao criar midia:", r)
+        print("❌ Falha ao criar midia:", ultimo_erro)
         return
 
     # espera o processamento
