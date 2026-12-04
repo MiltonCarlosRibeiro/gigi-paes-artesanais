@@ -102,30 +102,54 @@ def _usar_turso() -> bool:
     return bool(os.getenv("TURSO_DATABASE_URL"))
 
 
+# No modo Turso uma conexao nova por query custa ~1s de handshake HTTPS no Render,
+# entao reutilizamos UMA conexao global (o _lock ja serializa o acesso).
+_conn_turso = None
+
+
 def conectar() -> sqlite3.Connection:
-    """Retorna conexao sqlite3 (local) ou cliente libsql (Turso)."""
+    """Retorna conexao sqlite3 (local) ou cliente libsql (Turso, cacheada)."""
+    global _conn_turso
     if _usar_turso():
-        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            import libsql  # pacote novo (Turso)
-        except ImportError:
-            import libsql_experimental as libsql  # type: ignore
-        kwargs = {}
-        token = os.getenv("TURSO_AUTH_TOKEN", "").strip()
-        if token:
-            kwargs["auth_token"] = token
-        conn = libsql.connect(os.getenv("TURSO_DATABASE_URL"), **kwargs)
-        try:
-            conn.execute("PRAGMA busy_timeout = 5000")
-        except Exception:
-            pass
-        return conn  # type: ignore
+        if _conn_turso is None:
+            DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                import libsql  # pacote novo (Turso)
+            except ImportError:
+                import libsql_experimental as libsql  # type: ignore
+            kwargs = {}
+            token = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+            if token:
+                kwargs["auth_token"] = token
+            conn = libsql.connect(os.getenv("TURSO_DATABASE_URL"), **kwargs)
+            try:
+                conn.execute("PRAGMA busy_timeout = 5000")
+            except Exception:
+                pass
+            _conn_turso = conn
+        return _conn_turso  # type: ignore
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+def _fechar(conn) -> None:
+    """Fecha so conexoes locais; a do Turso fica aberta (cache global)."""
+    if not _usar_turso():
+        conn.close()
+
+
+def _resetar_turso() -> None:
+    global _conn_turso
+    if _conn_turso is not None:
+        try:
+            _conn_turso.close()
+        except Exception:
+            pass
+        _conn_turso = None
 
 
 def _migrar(conn) -> None:
@@ -188,33 +212,49 @@ def init_db(seed: bool = True) -> None:
                     conn.execute("INSERT OR IGNORE INTO cidades (nome,ativa) VALUES (?,1)", (c,))
             conn.commit()
         finally:
-            conn.close()
+            _fechar(conn)
 
 
 # ---------- helpers genericos ----------
 
 def query(sql: str, params=(), um=False):
     with _lock:
-        conn = conectar()
         try:
+            conn = conectar()
             cur = conn.execute(sql, params)
             cols = [c[0] for c in cur.description] if cur.description else []
             rows = [dict(zip(cols, r)) for r in cur.fetchall()]
             conn.commit()
             return (rows[0] if rows else None) if um else rows
+        except Exception:
+            if _usar_turso():
+                _resetar_turso()  # conexao pode ter caido; reabre na proxima
+            raise
         finally:
-            conn.close()
+            if not _usar_turso():
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
 
 def execute(sql: str, params=()) -> int:
     with _lock:
-        conn = conectar()
         try:
+            conn = conectar()
             cur = conn.execute(sql, params)
             conn.commit()
             return cur.lastrowid or 0
+        except Exception:
+            if _usar_turso():
+                _resetar_turso()
+            raise
         finally:
-            conn.close()
+            if not _usar_turso():
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
 
 # ---------- produtos ----------
