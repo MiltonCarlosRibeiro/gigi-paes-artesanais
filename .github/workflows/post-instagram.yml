@@ -1,0 +1,21 @@
+name: Post Instagram GIGI (a cada 15 min)
+
+# Dispara o endpoint do site no Render, que posta nos horarios salvos
+# (cadastre em /admin/posts). Secrets necessarios no repositorio:
+#   SITE_URL          = https://gigi-paes-artesanais.onrender.com
+#   AUTOMACAO_SECRET  = o mesmo valor da env var AUTOMACAO_SECRET do Render
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # a cada 15 minutos (UTC)
+  workflow_dispatch:         # permite rodar manualmente na aba Actions
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5         # cold start do Render free pode demorar
+    steps:
+      - name: Disparar post agendado
+        run: |
+          curl -sS --max-time 240 -X POST "${{ secrets.SITE_URL }}/admin/automacao/postar" \
+            -H "X-Automacao-Secret: ${{ secrets.AUTOMACAO_SECRET }}"
