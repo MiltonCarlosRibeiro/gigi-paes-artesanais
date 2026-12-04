@@ -166,7 +166,7 @@ def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
     desenhar_logo(img, cx, cy, escala, cor_graos=cor, cor_folhas=OURO, com_arco=False)
 
 
-def escolher_produto() -> tuple[dict, str, list]:
+def escolher_produto() -> tuple[dict, str, list, int]:
     """Avanca a rotacao e escolhe um produto que AINDA NAO postou hoje (BRT).
     Se todos os ativos ja postaram hoje, repete o da rotacao (ex: 1 produto so)."""
     produtos = produtos_do_banco()
@@ -184,12 +184,13 @@ def escolher_produto() -> tuple[dict, str, list]:
         if cand["slug"] not in feitos:
             if k > 0:
                 db.set_rotacao((idx + k) % n)
-            return cand, hoje, feitos
-    return produtos[idx % n], hoje, feitos
+                idx = (idx + k) % n
+            return cand, hoje, feitos, idx
+    return produtos[idx % n], hoje, feitos, idx
 
 
 def gerar() -> tuple[Path, Path, dict]:
-    produto, hoje, feitos = escolher_produto()
+    produto, hoje, feitos, idx = escolher_produto()
     slug = produto["slug"]
     feitos = list(feitos)
     if slug not in feitos:
