@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS produtos (
     estoque INTEGER NOT NULL DEFAULT 0,
     ativo INTEGER NOT NULL DEFAULT 1,
     ordem INTEGER NOT NULL DEFAULT 0,
-    desconto REAL NOT NULL DEFAULT 0          -- valor em R$ abatido do preco (0 = sem desconto)
+    desconto REAL NOT NULL DEFAULT 0,          -- valor em R$ abatido do preco (0 = sem desconto)
+    multiplo INTEGER NOT NULL DEFAULT 1        -- venda em lote: so aceita qtd multipla deste numero (minimo)
 );
 CREATE TABLE IF NOT EXISTS pedidos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -130,7 +131,8 @@ def conectar() -> sqlite3.Connection:
 def _migrar(conn) -> None:
     """Adiciona colunas novas em bancos ja existentes (ALTER TABLE nao tem IF NOT EXISTS)."""
     colunas = {
-        "produtos": [("desconto", "REAL NOT NULL DEFAULT 0")],
+        "produtos": [("desconto", "REAL NOT NULL DEFAULT 0"),
+                     ("multiplo", "INTEGER NOT NULL DEFAULT 1")],
         "pedidos": [
             ("cidade", "TEXT NOT NULL DEFAULT ''"),
             ("numero", "TEXT NOT NULL DEFAULT ''"),
@@ -152,6 +154,12 @@ def _migrar(conn) -> None:
                     conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
                 except Exception:
                     pass
+    # multiplo padrao por produto (venda em lote: so em multiplos do minimo)
+    try:
+        conn.execute("UPDATE produtos SET multiplo=8 WHERE slug='crustoli' AND multiplo=1")
+        conn.execute("UPDATE produtos SET multiplo=3 WHERE slug='rosca-hungara' AND multiplo=1")
+    except Exception:
+        pass
 
 
 def init_db(seed: bool = True) -> None:
@@ -240,11 +248,12 @@ def slugify(texto: str) -> str:
 def criar_produto(p: dict) -> str:
     slug = p.get("slug") or slugify(p["nome"])
     execute(
-        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto)
-           VALUES (?,?,?,?,?,?,?,1,?,?)""",
+        """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo)
+           VALUES (?,?,?,?,?,?,?,1,?,?,?)""",
         (slug, p["nome"], p.get("descricao", ""), float(p["preco"]),
          p.get("peso", ""), p.get("tag", ""), int(p.get("estoque", 0)),
-         int(p.get("ordem", 99)), float(p.get("desconto", 0) or 0)),
+         int(p.get("ordem", 99)), float(p.get("desconto", 0) or 0),
+         int(p.get("multiplo", 1) or 1)),
     )
     return slug
 
@@ -268,6 +277,8 @@ def atualizar_produto(slug: str, campos: dict) -> None:
         sets.append("ativo = ?"); vals.append(1 if campos["ativo"] else 0)
     if "ordem" in campos:
         sets.append("ordem = ?"); vals.append(int(campos["ordem"]))
+    if "multiplo" in campos:
+        sets.append("multiplo = ?"); vals.append(max(1, int(campos["multiplo"] or 1)))
     if sets:
         vals.append(slug)
         execute(f"UPDATE produtos SET {', '.join(sets)} WHERE slug = ?", tuple(vals))

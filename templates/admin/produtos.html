@@ -44,6 +44,7 @@
         <input name="peso" placeholder="Peso (ex: 500g)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="tag" placeholder="Tag (ex: Novo)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="estoque" type="number" min="0" value="0" placeholder="Estoque" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="multiplo" type="number" min="1" value="1" placeholder="Lote mín. (1 = qq qtd)" title="Venda em lote: só aceita qtd múltipla deste nº (ex: 8)" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <button class="bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Criar</button>
         <textarea name="descricao" placeholder="Descrição curta" class="sm:col-span-3 lg:col-span-6 rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]" rows="2"></textarea>
       </form>
@@ -86,6 +87,7 @@
               <input name="tag" value="{{ p.tag }}" placeholder="Tag" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="estoque" type="number" min="0" value="{{ p.estoque }}" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <input name="ordem" type="number" min="0" value="{{ p.ordem }}" title="Ordem de exibição no site" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+              <input name="multiplo" type="number" min="1" value="{{ p.multiplo or 1 }}" title="Venda em lote: só aceita quantidades múltiplas deste número (mínimo). Ex: 8 = vende só 8, 16, 24..." class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
               <textarea name="descricao" rows="2" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36] sm:col-span-2">{{ p.descricao }}</textarea>
               <div class="sm:col-span-2 flex gap-3">
                 <button class="flex-1 bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Salvar alterações</button>

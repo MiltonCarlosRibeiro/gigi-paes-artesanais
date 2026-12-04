@@ -94,7 +94,7 @@
           </div>
           <button
             @click="adicionar($event)"
-            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_efetivo }}" data-foto="{{ p.foto }}" data-estoque="{{ p.estoque }}"
+            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_efetivo }}" data-foto="{{ p.foto }}" data-estoque="{{ p.estoque }}" data-multiplo="{{ p.multiplo or 1 }}"
             :disabled="($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0"
             :class="(($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-italia-verde hover:text-cream'"
             x-text="{{ p.estoque }} <= 0 ? 'Esgotado' : (($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} ? '✓ No carrinho' : '+ Quero')"

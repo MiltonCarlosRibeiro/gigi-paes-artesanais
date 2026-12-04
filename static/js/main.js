@@ -26,8 +26,9 @@ document.addEventListener('alpine:init', () => {
     toast: '',
     _toastTimer: null,
     add(prod, abrir = false) {
+      const mult = Math.max(1, parseInt(prod.multiplo) || 1);
       const existente = this.itens.find(i => i.slug === prod.slug);
-      if (existente) existente.qtd += 1; else this.itens.push({ ...prod, qtd: 1 });
+      if (existente) existente.qtd += mult; else this.itens.push({ ...prod, qtd: mult });
       this._salvar();
       this.toast = `✓ ${prod.nome} adicionado ao carrinho`;
       clearTimeout(this._toastTimer);
@@ -37,9 +38,13 @@ document.addEventListener('alpine:init', () => {
     setQtd(slug, qtd) {
       const it = this.itens.find(i => i.slug === slug);
       if (!it) return;
+      const mult = Math.max(1, parseInt(it.multiplo) || 1);
       const max = it.estoque || Infinity;
-      it.qtd = Math.min(qtd, max);          // nunca passa do estoque disponivel
-      if (it.qtd <= 0) this.itens = this.itens.filter(i => i.slug !== slug);
+      // arredonda para o multiplo mais proximo, sem passar do estoque, e nunca abaixo do minimo (lote)
+      let q = Math.round(qtd / mult) * mult;
+      q = Math.min(q, Math.floor(max / mult) * mult);
+      it.qtd = q;
+      if (it.qtd < mult) this.itens = this.itens.filter(i => i.slug !== slug);
       this._salvar();
     },
     totalItens() { return this.itens.reduce((s, i) => s + i.qtd, 0); },
@@ -68,8 +73,8 @@ document.addEventListener('alpine:init', () => {
       const e = parseInt(item.estoque);
       return Number.isFinite(e) && e > 0 ? e : (Number.isFinite(e) ? 0 : Infinity);
     },
-    aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
-    diminuir(item) { Alpine.store('cart').setQtd(item.slug, item.qtd - 1); },  // devolve ao estoque: msg 'ultimos itens' some quando qtd < estoque
+    aumentar(item) { const m = Math.max(1, parseInt(item.multiplo) || 1); Alpine.store('cart').setQtd(item.slug, item.qtd + m); },
+    diminuir(item) { const m = Math.max(1, parseInt(item.multiplo) || 1); Alpine.store("cart").setQtd(item.slug, item.qtd - m); },  // devolve ao estoque: msg 'ultimos itens' some quando qtd < estoque
     remover(item) { Alpine.store('cart').setQtd(item.slug, 0); },
     total() { return Alpine.store('cart').total(); }
   }));

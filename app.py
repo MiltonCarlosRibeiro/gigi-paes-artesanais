@@ -359,6 +359,11 @@ async def api_pedido(request: Request):
             return JSONResponse(
                 {"erro": f"{p['nome']}: temos apenas {p['estoque']} unidades na fornada."},
                 status_code=409)
+        mult = int(p.get("multiplo") or 1)
+        if mult > 1 and qtd % mult != 0:
+            return JSONResponse(
+                {"erro": f"{p['nome']}: venda em lote de {mult} unidades (mínimo {mult}). Ajuste a quantidade."},
+                status_code=409)
         preco_unit = preco_efetivo(p)
         detalhes.append({"slug": slug, "nome": p["nome"], "preco": preco_unit,
                          "preco_original": p["preco"], "qtd": qtd})
@@ -1095,11 +1100,12 @@ def admin_produtos(request: Request):
 @app.post("/admin/produto/novo")
 async def admin_produto_novo(request: Request, nome: str = Form(...), descricao: str = Form(""),
                               preco: float = Form(...), peso: str = Form(""), tag: str = Form(""),
-                              estoque: int = Form(0), desconto: float = Form(0)):
+                              estoque: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
-                             "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto})
+                             "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto,
+                             "multiplo": multiplo})
     _gerar_card(slug, nome, tag)  # card nasce com imagem (nao depende do botao regerar)
     return RedirectResponse("/admin/produtos")
 
@@ -1108,13 +1114,13 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
 async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
                                descricao: str = Form(""), preco: float = Form(...),
                                peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ordem: int = Form(0), desconto: float = Form(0)):
+                               ordem: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1)):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     # visibilidade (ativo) NAO e alterada aqui: quem controla e o save em lote na lista
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
-                                "desconto": desconto})
+                                "desconto": desconto, "multiplo": multiplo})
     _gerar_card(slug, nome, tag)  # nome mudou? a imagem do card acompanha
     return RedirectResponse("/admin/produtos")
 
