@@ -259,12 +259,26 @@ def execute(sql: str, params=()) -> int:
 
 # ---------- produtos ----------
 
+# Cache em memoria para leitura frequente (cada query no Turso custa ~0.4s desde o Render)
+_cache_produtos: tuple = (0.0, None)   # (timestamp, lista)
+CACHE_PRODUTOS_TTL = 5                 # segundos
+
+
 def listar_produtos(ativos_apenas: bool = True):
+    global _cache_produtos
+    if ativos_apenas:  # cache so vale para a listagem publica (ativos)
+        agora = time.time()
+        ts, lista = _cache_produtos
+        if lista is not None and agora - ts < CACHE_PRODUTOS_TTL:
+            return lista
     sql = "SELECT * FROM produtos"
     if ativos_apenas:
         sql += " WHERE ativo = 1"
     sql += " ORDER BY ordem, id"
-    return [dict(r) for r in query(sql)]
+    rows = [dict(r) for r in query(sql)]
+    if ativos_apenas:
+        _cache_produtos = (agora, rows)
+    return rows
 
 
 def produto_por_slug(slug: str):
@@ -434,14 +448,25 @@ def ultimo_aviso_status(pedido_codigo: str, status: str):
 
 # ---------- config ----------
 
+_cache_cfg: dict = {}   # chave -> (valor, timestamp)
+CACHE_CFG_TTL = 30      # segundos
+
+
 def get_config(chave: str, default: str = "") -> str:
+    agora = time.time()
+    hit = _cache_cfg.get(chave)
+    if hit is not None and agora - hit[1] < CACHE_CFG_TTL:
+        return hit[0]
     r = query("SELECT valor FROM config WHERE chave = ?", (chave,), um=True)
-    return r["valor"] if r else default
+    v = r["valor"] if r else default
+    _cache_cfg[chave] = (v, agora)
+    return v
 
 
 def set_config(chave: str, valor: str) -> None:
     execute("INSERT INTO config (chave,valor) VALUES (?,?) "
             "ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", (chave, valor))
+    _cache_cfg[chave] = (valor, time.time())
 
 
 # ---------- estado da rotacao de posts ----------
