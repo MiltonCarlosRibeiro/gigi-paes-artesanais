@@ -4,10 +4,10 @@
 document.addEventListener('alpine:init', () => {
   Alpine.store('cart', {
     aberto: false,
-    itens: JSON.parse(localStorage.getItem('gigi_cart') || '[]'),
+    itens: JSON.parse(localStorage.getItem('gigi_cart_v2') || '[]'),
     abrir() { this.aberto = true; document.body.style.overflow = 'hidden'; },
     fechar() { this.aberto = false; document.body.style.overflow = ''; },
-    _salvar() { localStorage.setItem('gigi_cart', JSON.stringify(this.itens)); },
+    _salvar() { localStorage.setItem('gigi_cart_v2', JSON.stringify(this.itens)); },
     init() {
       // sincroniza o carrinho com os precos/estoque atuais do site
       fetch('/api/produtos').then(r => r.json()).then(d => {
@@ -17,7 +17,9 @@ document.addEventListener('alpine:init', () => {
         this.itens.forEach(i => {
           const p = mapa[i.slug];
           i.nome = p.nome;
-          i.preco = parseFloat(p.preco_efetivo) || i.preco;  // preco com desconto, igual ao backend
+          const mult = Math.max(1, parseInt(p.multiplo) || 1);
+          i.multiplo = mult;
+          i.preco = (parseFloat(p.preco_efetivo) || 0) * mult;  // valor da bandeja, igual ao card
           i.estoque = parseInt(p.estoque) || 0;
         });
         this._salvar();
@@ -26,9 +28,8 @@ document.addEventListener('alpine:init', () => {
     toast: '',
     _toastTimer: null,
     add(prod, abrir = false) {
-      const mult = Math.max(1, parseInt(prod.multiplo) || 1);
       const existente = this.itens.find(i => i.slug === prod.slug);
-      if (existente) existente.qtd += mult; else this.itens.push({ ...prod, qtd: mult });
+      if (existente) existente.qtd += 1; else this.itens.push({ ...prod, qtd: 1 });  // qtd em bandejas (produto simples = 1 un)
       this._salvar();
       this.toast = `✓ ${prod.nome} adicionado ao carrinho`;
       clearTimeout(this._toastTimer);
@@ -38,18 +39,21 @@ document.addEventListener('alpine:init', () => {
     setQtd(slug, qtd) {
       const it = this.itens.find(i => i.slug === slug);
       if (!it) return;
-      const mult = Math.max(1, parseInt(it.multiplo) || 1);
-      const max = it.estoque || Infinity;
-      // arredonda para o multiplo mais proximo, sem passar do estoque, e nunca abaixo do minimo (lote)
-      let q = Math.round(qtd / mult) * mult;
-      q = Math.min(q, Math.floor(max / mult) * mult);
-      it.qtd = q;
-      if (it.qtd < mult) this.itens = this.itens.filter(i => i.slug !== slug);
+      const max = this.maxBandejas(it);
+      it.qtd = Math.max(0, Math.min(Math.round(qtd), max));
+      if (it.qtd < 1) this.itens = this.itens.filter(i => i.slug !== slug);
       this._salvar();
+    },
+    maxBandejas(it) {
+      // estoque em unidades; produto vendido em bandeja divide pelo multiplo
+      const e = parseInt(it.estoque);
+      if (!Number.isFinite(e) || e <= 0) return 0;
+      const mult = Math.max(1, parseInt(it.multiplo) || 1);
+      return Math.floor(e / mult);
     },
     totalItens() { return this.itens.reduce((s, i) => s + i.qtd, 0); },
     total() { return this.itens.reduce((s, i) => s + i.preco * i.qtd, 0); },
-    limpar() { this.itens = []; this._salvar(); }
+    limpar() { this.itens = []; this._salvar(); localStorage.removeItem('gigi_cart'); }
   });
 
   // vitrine: botão "+ Quero" lê data-* do botão (so adiciona; nao abre o drawer)
@@ -57,7 +61,7 @@ document.addEventListener('alpine:init', () => {
     adicionar(ev) {
       const btn = ev.currentTarget;
       const d = btn.dataset;
-      Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto, estoque: parseInt(d.estoque || '0') || 0 });
+      Alpine.store('cart').add({ slug: d.slug, nome: d.nome, preco: parseFloat(d.preco), foto: d.foto, estoque: parseInt(d.estoque || '0') || 0, multiplo: parseInt(d.multiplo || '1') || 1 });
       const antigo = btn.textContent;
       btn.textContent = '✓ Adicionado';
       btn.disabled = true;
@@ -69,12 +73,13 @@ document.addEventListener('alpine:init', () => {
   Alpine.data('carrinhoLista', () => ({
     get itens() { return Alpine.store('cart').itens; },
     maximo(item) {
-      // estoque 0 (ou sem numero) = 0: nao deixa adicionar alem do que existe
+      // maximo em bandejas (estoque vem em unidades); sem numero finito = sem limite
       const e = parseInt(item.estoque);
-      return Number.isFinite(e) && e > 0 ? e : (Number.isFinite(e) ? 0 : Infinity);
+      if (!Number.isFinite(e)) return Infinity;
+      return Alpine.store('cart').maxBandejas(item);
     },
-    aumentar(item) { const m = Math.max(1, parseInt(item.multiplo) || 1); Alpine.store('cart').setQtd(item.slug, item.qtd + m); },
-    diminuir(item) { const m = Math.max(1, parseInt(item.multiplo) || 1); Alpine.store("cart").setQtd(item.slug, item.qtd - m); },  // devolve ao estoque: msg 'ultimos itens' some quando qtd < estoque
+    aumentar(item) { Alpine.store('cart').setQtd(item.slug, item.qtd + 1); },
+    diminuir(item) { Alpine.store("cart").setQtd(item.slug, item.qtd - 1); },  // devolve ao estoque: msg 'ultimos itens' some quando qtd < estoque
     remover(item) { Alpine.store('cart').setQtd(item.slug, 0); },
     total() { return Alpine.store('cart').total(); }
   }));
@@ -250,7 +255,12 @@ document.addEventListener('alpine:init', () => {
         const resp = await fetch('/api/pedido', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...this.form, whatsapp: this.form.whatsapp.replace(/\D/g, ''), itens: this.itens })
+          body: JSON.stringify({
+            ...this.form,
+            whatsapp: this.form.whatsapp.replace(/\D/g, ''),
+            // carrinho conta bandejas; backend valida em unidades (lote/estoque)
+            itens: this.itens.map(i => ({ slug: i.slug, qtd: i.qtd * (parseInt(i.multiplo) || 1) }))
+          })
         });
         const data = await resp.json();
         if (!resp.ok) { this.erro = data.erro || 'Não foi possível registrar o pedido.'; this.enviando = false; return; }

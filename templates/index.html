@@ -74,11 +74,7 @@
         <span class="absolute top-4 left-4 bg-italia-ouro text-ink text-[11px] font-bold px-3 py-1 rounded-full shadow-md">{{ p.tag }}</span>
         {% endif %}
         <span class="absolute bottom-4 right-4 bg-ink/70 backdrop-blur text-cream text-[11px] px-2.5 py-1 rounded-full shadow-md"
-              {% if (p.multiplo or 1) > 1 %}
-              x-text="Math.max(0, Math.floor(({{ p.estoque }} - ($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0)) / {{ p.multiplo }})) + ' bandejas disp.'">{{ (p.estoque / p.multiplo)|int }} bandejas disp.</span>
-              {% else %}
-              x-text="Math.max(0, {{ p.estoque }} - ($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0)) + ' disp.'">{{ p.estoque }} disp.</span>
-              {% endif %}
+              x-text="Math.max(0, Math.floor(({{ p.estoque }} - (($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) * {{ p.multiplo or 1 }})) / {{ p.multiplo or 1 }})) + '{{ ' bandejas disp.' if (p.multiplo or 1) > 1 else ' disp.' }}'">{{ (p.estoque // (p.multiplo or 1))|int }}{{ ' bandejas disp.' if (p.multiplo or 1) > 1 else ' disp.' }}</span>
       </div>
       <div class="p-5 pb-6 flex flex-col flex-1">
         <div class="flex items-baseline justify-between gap-2 mb-1">
@@ -86,13 +82,10 @@
         </div>
         <p class="text-ink-soft text-sm mb-3 flex-1">{{ p.descricao }}</p>
         <div class="flex items-end justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             {% if (p.multiplo or 1) > 1 %}
             <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}</span>
             <span class="text-xs text-ink-soft ml-1">{{ p.peso }}</span>
-            <p class="text-xs font-bold text-italia-verde mt-2 mb-1 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
-              🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}
-            </p>
             {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
             <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>
@@ -104,13 +97,18 @@
           </div>
           <button
             @click="adicionar($event)"
-            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_efetivo }}" data-foto="{{ p.foto }}" data-estoque="{{ p.estoque }}" data-multiplo="{{ p.multiplo or 1 }}"
-            :disabled="($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0"
-            :class="(($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} || {{ p.estoque }} <= 0) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-italia-verde hover:text-cream'"
-            x-text="{{ p.estoque }} <= 0 ? 'Esgotado' : (($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ p.estoque }} ? '✓ No carrinho' : '+ Quero')"
-            class="bg-cream-deep text-ink font-bold text-sm px-4 py-2.5 rounded-full transition-colors">
+            data-slug="{{ p.slug }}" data-nome="{{ p.nome }}" data-preco="{{ "%.2f"|format(p.preco_efetivo * (p.multiplo or 1)) }}" data-foto="{{ p.foto }}" data-estoque="{{ p.estoque }}" data-multiplo="{{ p.multiplo or 1 }}"
+            :disabled="($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ (p.estoque // (p.multiplo or 1))|int }} || {{ p.estoque }} <= 0"
+            :class="(($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ (p.estoque // (p.multiplo or 1))|int }} || {{ p.estoque }} <= 0) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-italia-verde hover:text-cream'"
+            x-text="{{ p.estoque }} <= 0 ? 'Esgotado' : (($store.cart.itens.find(i => i.slug === '{{ p.slug }}')?.qtd || 0) >= {{ (p.estoque // (p.multiplo or 1))|int }} ? '✓ No carrinho' : '+ Quero')"
+            class="shrink-0 whitespace-nowrap bg-cream-deep text-ink font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
           </button>
         </div>
+        {% if (p.multiplo or 1) > 1 %}
+        <p class="text-xs font-bold text-italia-verde mt-2 bg-italia-verde/10 rounded-full px-2.5 py-1 w-max">
+          🧺 bandeja de {{ p.multiplo }} un · R$ {{ "%.2f"|format(p.preco * p.multiplo)|replace(".", ",") }}
+        </p>
+        {% endif %}
       </div>
     </article>
     {% endfor %}

@@ -102,7 +102,7 @@
                 </div>
                 <p x-show="item.estoque > 0 && item.qtd >= maximo(item)" class="text-[10px] text-italia-verde font-semibold mt-0.5">últimos itens do estoque</p>
                 <p x-show="item.estoque <= 0" class="text-[10px] text-italia-terracota font-semibold mt-0.5">indisponível — sem estoque</p>
-                <p x-show="(parseInt(item.multiplo) || 1) > 1" class="text-[10px] text-italia-ouro font-semibold mt-0.5" x-text="'vende em lote de ' + item.multiplo + ' un (mín. ' + item.multiplo + ')'"></p>
+                <p x-show="(parseInt(item.multiplo) || 1) > 1" class="text-[10px] text-italia-ouro font-semibold mt-0.5" x-text="'bandeja com ' + item.multiplo + ' un — quantidade em bandejas'"></p>
               </div>
               <p class="font-bold whitespace-nowrap" x-text="'R$ ' + (item.preco * item.qtd).toFixed(2).replace('.', ',')"></p>
             </li>

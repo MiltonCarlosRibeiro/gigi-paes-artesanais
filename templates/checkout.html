@@ -15,7 +15,7 @@
         <ul class="divide-y divide-ink/10 mb-4">
           <template x-for="item in itens" :key="item.slug">
             <li class="py-3 flex justify-between gap-3 text-sm">
-              <span><b x-text="item.qtd + '×'"></b> <span x-text="item.nome"></span></span>
+              <span><b x-text="item.qtd + '×' + ((parseInt(item.multiplo)||1) > 1 ? ' bandeja' + (item.qtd > 1 ? 's' : '') : '')"></b> <span x-text="item.nome"></span></span>
               <span class="font-semibold whitespace-nowrap" x-text="'R$ ' + (item.preco*item.qtd).toFixed(2).replace('.', ',')"></span>
             </li>
           </template>

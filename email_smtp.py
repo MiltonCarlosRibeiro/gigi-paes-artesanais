@@ -18,6 +18,7 @@ def notificar_pedido(pedido: dict, itens: list) -> bool:
     senha_app = os.getenv("EMAIL_APP_PASSWORD", "").strip()
     destino = os.getenv("EMAIL_CONTATO", user).strip()
     if not user or not senha_app or not destino:
+        print("[email] EMAIL_SMTP_USER/EMAIL_APP_PASSWORD nao configurados no .env - notificacao nao enviada")
         return False  # nao configurado -> silencioso
 
     linhas = "\n".join(f"  • {i['qtd']}x {i['nome']} — R$ {i['preco']*i['qtd']:.2f}" for i in itens)
@@ -66,6 +67,7 @@ def enviar_rastreio_cliente(pedido: dict, itens: list) -> bool:
     user = os.getenv("EMAIL_SMTP_USER", "").strip()
     senha_app = os.getenv("EMAIL_APP_PASSWORD", "").strip()
     if not user or not senha_app:
+        print("[email-rastreio] EMAIL_SMTP_USER/EMAIL_APP_PASSWORD nao configurados no .env - rastreio nao enviado ao cliente")
         return False
 
     import random
