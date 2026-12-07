@@ -26,6 +26,10 @@
 
   <main class="max-w-6xl mx-auto px-5 py-8 space-y-8">
 
+    {% if request.query_params.get('erro') %}
+    <div class="bg-[#B4432F]/10 border border-[#B4432F]/40 text-[#B4432F] text-sm font-semibold rounded-2xl px-5 py-3">{{ request.query_params.get('erro') }}</div>
+    {% endif %}
+
     <!-- REGERAR IMAGENS -->
     <section id="imagens" class="bg-italia-verde/10 border border-italia-verde/20 rounded-2xl p-5 flex items-center justify-between flex-wrap gap-3">
       <p class="text-sm"><b>🖼 Imagens dos cards:</b> os cards são gerados só com nome + logo (preço e peso ficam no texto, então nunca desatualizam).</p>

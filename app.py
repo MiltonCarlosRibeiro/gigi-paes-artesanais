@@ -365,6 +365,10 @@ async def api_pedido(request: Request):
                 {"erro": f"{p['nome']}: venda em lote de {mult} unidades (mínimo {mult}). Ajuste a quantidade."},
                 status_code=409)
         preco_unit = preco_efetivo(p)
+        if preco_unit <= 0:
+            return JSONResponse(
+                {"erro": f"{p['nome']}: preço zerado por desconto — ajuste o desconto no admin."},
+                status_code=400)
         detalhes.append({"slug": slug, "nome": p["nome"], "preco": preco_unit,
                          "preco_original": p["preco"], "qtd": qtd})
         total += preco_unit * qtd
@@ -1104,6 +1108,13 @@ async def admin_produto_novo(request: Request, nome: str = Form(...), descricao:
                               selo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
+    try:
+        preco, desconto = float(preco or 0), float(desconto or 0)
+    except (TypeError, ValueError):
+        preco, desconto = -1.0, -1.0
+    if preco < 0 or desconto < 0 or desconto > preco:
+        msg = urllib.parse.quote(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, preco):.2f}). Nada foi salvo.")
+        return RedirectResponse(f"/admin/produtos?erro={msg}", status_code=303)
     slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
                              "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto,
                              "multiplo": multiplo, "selo": selo})
@@ -1119,6 +1130,13 @@ async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...
                                selo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
+    try:
+        preco, desconto = float(preco or 0), float(desconto or 0)
+    except (TypeError, ValueError):
+        preco, desconto = -1.0, -1.0
+    if preco < 0 or desconto < 0 or desconto > preco:
+        msg = urllib.parse.quote(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, preco):.2f}). Nada foi salvo.")
+        return RedirectResponse(f"/admin/produtos?erro={msg}", status_code=303)
     # visibilidade (ativo) NAO e alterada aqui: quem controla e o save em lote na lista
     db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
                                 "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,

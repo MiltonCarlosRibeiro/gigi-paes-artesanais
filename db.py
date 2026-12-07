@@ -309,10 +309,11 @@ def criar_produto(p: dict) -> str:
     execute(
         """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo,selo)
            VALUES (?,?,?,?,?,?,?,1,?,?,?,?)""",
-        (slug, p["nome"], p.get("descricao", ""), float(p["preco"]),
-         p.get("peso", ""), p.get("tag", ""), int(p.get("estoque", 0)),
-         int(p.get("ordem", 99)), float(p.get("desconto", 0) or 0),
-         int(p.get("multiplo", 1) or 1), p.get("selo", "")),
+        (slug, p["nome"], p.get("descricao", ""), max(0.0, float(p["preco"])),
+         p.get("peso", ""), p.get("tag", ""), max(0, int(p.get("estoque", 0))),
+         int(p.get("ordem", 99)),
+         min(max(0.0, float(p["preco"])), max(0.0, float(p.get("desconto", 0) or 0))),  # desconto nunca passa do preco
+         max(1, int(p.get("multiplo", 1) or 1)), p.get("selo", "")),
     )
     return slug
 
@@ -327,9 +328,14 @@ def atualizar_produto(slug: str, campos: dict) -> None:
         if k in campos:
             sets.append(f"{k} = ?"); vals.append(campos[k])
     if "preco" in campos:
-        sets.append("preco = ?"); vals.append(float(campos["preco"]))
+        sets.append("preco = ?"); vals.append(max(0.0, float(campos["preco"] or 0)))
     if "desconto" in campos:
-        sets.append("desconto = ?"); vals.append(max(0.0, float(campos["desconto"] or 0)))
+        # desconto nunca pode zerar/ultrapassar o preco do produto
+        limite = max(0.0, float(campos["preco"])) if "preco" in campos else None
+        d = max(0.0, float(campos["desconto"] or 0))
+        if limite is not None:
+            d = min(d, limite)
+        sets.append("desconto = ?"); vals.append(d)
     if "estoque" in campos:
         sets.append("estoque = ?"); vals.append(int(campos["estoque"]))
     if "ativo" in campos:
