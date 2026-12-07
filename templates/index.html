@@ -98,7 +98,13 @@
         <div class="flex items-end justify-between gap-2">
           <div class="min-w-0">
             {% if mult > 1 %}
-            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco * mult)|replace(".", ",") }}</span>
+              {% if p.tem_desconto %}
+            <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco * mult)|replace(".", ",") }}</span>
+            <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo * mult)|replace(".", ",") }}</span>
+            <span class="ml-1 text-[10px] font-bold bg-italia-terracota/10 text-italia-terracota px-1.5 py-0.5 rounded-full">-R$ {{ "%.2f"|format(p.desconto * mult)|replace(".", ",") }}</span>
+              {% else %}
+            <span class="font-display font-black text-2xl text-italia-verde">R$ {{ "%.2f"|format(p.preco_efetivo * mult)|replace(".", ",") }}</span>
+              {% endif %}
             {% elif p.tem_desconto %}
             <span class="block text-xs text-ink-soft line-through">De R$ {{ "%.2f"|format(p.preco)|replace(".", ",") }}</span>
             <span class="font-display font-black text-2xl text-italia-terracota">R$ {{ "%.2f"|format(p.preco_efetivo)|replace(".", ",") }}</span>

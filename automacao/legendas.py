@@ -23,9 +23,10 @@ HASHTAGS = """
 
 
 def preco_exibicao(produto: dict) -> float:
-    """Preco que aparece no post/legenda: valor da bandeja quando vende em lote."""
+    """Preco que aparece no post/legenda: valor da bandeja quando vende em lote (ja com desconto)."""
     mult = int(produto.get("multiplo") or 1)
-    return produto["preco"] * mult if mult > 1 else produto["preco"]
+    preco = max(0.0, float(produto.get("preco") or 0) - float(produto.get("desconto") or 0))
+    return round(preco * mult if mult > 1 else preco, 2)
 
 
 def legenda_completa(indice: int, produto: dict) -> str:
