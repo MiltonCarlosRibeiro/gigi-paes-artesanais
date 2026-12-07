@@ -4,7 +4,8 @@
 document.addEventListener('alpine:init', () => {
   Alpine.store('cart', {
     aberto: false,
-    itens: JSON.parse(localStorage.getItem('gigi_cart_v2') || '[]'),
+    // carrinho e sempre do navegador do visitante (localStorage): cada IP/dispositivo tem o seu proprio, nada fica no servidor
+    itens: (() => { try { return JSON.parse(localStorage.getItem('gigi_cart_v2') || '[]') || []; } catch (e) { localStorage.removeItem('gigi_cart_v2'); localStorage.removeItem('gigi_cart'); return []; } })(),
     abrir() { this.aberto = true; document.body.style.overflow = 'hidden'; },
     fechar() { this.aberto = false; document.body.style.overflow = ''; },
     _salvar() { localStorage.setItem('gigi_cart_v2', JSON.stringify(this.itens)); },
@@ -21,7 +22,9 @@ document.addEventListener('alpine:init', () => {
           i.multiplo = mult;
           i.preco = (parseFloat(p.preco_efetivo) || 0) * mult;  // valor da bandeja, igual ao card
           i.estoque = parseInt(p.estoque) || 0;
+          i.qtd = Math.max(0, Math.min(Math.round(i.qtd) || 0, this.maxBandejas(i)));  // multiplo mudou (ex.: 4->6): nao deixa qtd passar do estoque
         });
+        this.itens = this.itens.filter(i => i.qtd >= 1);
         this._salvar();
       }).catch(() => {});  // sem rede: mantem o carrinho como estava
     },
@@ -51,7 +54,7 @@ document.addEventListener('alpine:init', () => {
       const mult = Math.max(1, parseInt(it.multiplo) || 1);
       return Math.floor(e / mult);
     },
-    totalItens() { return this.itens.reduce((s, i) => s + i.qtd, 0); },
+    totalItens() { return this.itens.reduce((s, i) => s + i.qtd * (parseInt(i.multiplo) || 1), 0); },  // badge em UNIDADES (o que o cliente selecionou), nao em bandejas
     total() { return this.itens.reduce((s, i) => s + i.preco * i.qtd, 0); },
     limpar() { this.itens = []; this._salvar(); localStorage.removeItem('gigi_cart'); }
   });
