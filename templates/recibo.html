@@ -10,7 +10,8 @@
     .fd{font-family:'Fraunces',serif}
     /* folha do recibo: 80mm de largura, monoespacada, preto (estilo termica) */
     .recibo{width:80mm;background:#fff;color:#000;
-            font-family:'Courier New',ui-monospace,monospace;font-size:12px;line-height:1.5}
+            font-family:'Courier New',ui-monospace,monospace;font-size:12px;line-height:1.45;
+            font-weight:700}
     /* logo estampado monocromatico (preto puro, ideal pra impressora termica) */
     .recibo .logo-mono{filter:grayscale(1) brightness(0) contrast(1.1)}
     .tracejado{border-top:1px dashed #000;margin:6px 0}
@@ -21,6 +22,11 @@
       body{background:#fff}
       .no-print{display:none !important}
       .folha{box-shadow:none !important;margin:0 !important;padding:6px !important}
+      /* impressora termica: preto puro + traco levemente engrossado pra sair escuro */
+      .recibo, .recibo *{color:#000 !important;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .recibo{font-weight:700;-webkit-text-stroke:0.3px #000}
+      .tracejado{border-top:2px dashed #000;margin:5px 0}
     }
   </style>
 </head>
