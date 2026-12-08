@@ -11,7 +11,9 @@
     /* folha do recibo: 80mm de largura, monoespacada, preto (estilo termica) */
     .recibo{width:80mm;background:#fff;color:#000;
             font-family:'Courier New',ui-monospace,monospace;font-size:12px;line-height:1.45;
-            font-weight:700}
+            font-weight:600}
+    /* bloco de entrega: mais forte que o resto so pra destacar no papel */
+    .entrega-destaque{font-weight:900}
     /* logo estampado monocromatico (preto puro, ideal pra impressora termica) */
     .recibo .logo-mono{filter:grayscale(1) brightness(0) contrast(1.1)}
     .tracejado{border-top:1px dashed #000;margin:6px 0}
@@ -25,7 +27,8 @@
       /* impressora termica: preto puro + traco levemente engrossado pra sair escuro */
       .recibo, .recibo *{color:#000 !important;
         -webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .recibo{font-weight:700;-webkit-text-stroke:0.3px #000}
+      .recibo{font-weight:600;-webkit-text-stroke:0.15px #000}
+      .entrega-destaque, .entrega-destaque *{font-weight:900 !important;-webkit-text-stroke:0.4px #000}
       .tracejado{border-top:2px dashed #000;margin:5px 0}
     }
   </style>
@@ -88,7 +91,7 @@
 
       <!-- endereco pro motoboy -->
       {% if pedido.tipo == 'entrega' %}
-      <div class="border-2 border-black px-2 py-1.5 my-1 break-words">
+      <div class="entrega-destaque border-2 border-black px-2 py-1.5 my-1 break-words">
         <p class="font-black text-[11px] text-center">- ENTREGA -</p>
         <p class="font-black text-[13px] leading-snug">{{ pedido.endereco }}, {{ pedido.numero }}{% if pedido.complemento %} — {{ pedido.complemento }}{% endif %}</p>
         {% if pedido.bairro %}<p class="font-bold">Bairro: {{ pedido.bairro }}</p>{% endif %}
