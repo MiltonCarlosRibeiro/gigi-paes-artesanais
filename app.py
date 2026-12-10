@@ -94,7 +94,7 @@ def config_site() -> dict:
         "site_url": os.getenv("SITE_URL", "http://localhost:8000").rstrip("/"),
         "aviso_pix": db.get_config("aviso_pix"),
         "endereco_retirada": db.get_config("endereco_retirada", "Rua Vitória Giubina Scomparin, 45 — Santa Bárbara d'Oeste/SP — CEP 13455-697"),
-        "email_contato": os.getenv("EMAIL_CONTATO", "gigipaesartesanais@gmail.com"),
+        "email_contato": os.getenv("EMAIL_CONTATO", "gigipaesartesanais2@gmail.com"),
         "hora_corte": HORA_CORTE,
         "hora_fornada": HORA_FORNADA,
     }

@@ -56,7 +56,7 @@ Regra da fornada (editável em `produtos.py`): pedidos até **22h** entram na fo
 depois disso, na fornada seguinte.
 
 ## ✉️ E-mail da loja
-`gigipaesartesanais@gmail.com` aparece no rodapé do site (`EMAIL_CONTATO` no `.env`).
+`gigipaesartesanais2@gmail.com` aparece no rodapé do site (`EMAIL_CONTATO` no `.env`).
 Opcional: pra receber **e-mail a cada pedido novo**, ative o 2FA no Google e gere uma **Senha de App**
 em myaccount.google.com/apppasswords → coloque em `EMAIL_SMTP_USER`/`EMAIL_APP_PASSWORD` no `.env`.
 **Nunca** use a senha de login do Gmail no projeto.

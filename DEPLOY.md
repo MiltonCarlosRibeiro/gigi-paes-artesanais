@@ -9,7 +9,7 @@ Tempo total: ~15 minutos. Custo: **R$ 0**.
 O plano grátis do Render apaga o disco a cada restart, então os pedidos têm que
 ficar num banco externo. O Turso é um SQLite serverless com plano free (1 GB).
 
-1. Acesse **https://turso.tech** → crie conta (pode entrar com a conta Google `gigipaesartesanais@gmail.com`).
+1. Acesse **https://turso.tech** → crie conta (pode entrar com a conta Google `gigipaesartesanais2@gmail.com`).
 2. No painel, clique em **+ Create Database**:
    - Name: `gigi`
    - Group: default
