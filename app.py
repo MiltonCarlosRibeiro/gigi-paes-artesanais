@@ -754,21 +754,21 @@ def admin_pedidos(request: Request, q: str = ""):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     q_norm = (q or "").strip().lower()
+    hoje_iso = agora_br().strftime("%Y-%m-%d")
     visiveis = []
-    for p in db.listar_pedidos():
-        # concluidos (entregues) ficam visiveis por 30 min apos marcados — depois saem
-        # da tela de Pedidos e ficam acessiveis so no Livro Caixa;
-        # com busca ativa, busca em TODOS (inclusive entregues)
-        if p["status"] == "entregue" and not q_norm:
-            enviado = db.ultimo_aviso_status(p["codigo"], "entregue")
-            try:
-                quando = datetime.strptime(enviado, "%Y-%m-%d %H:%M:%S") if enviado else None
-            except (TypeError, ValueError):
-                quando = None
-            if quando is None or (agora_br() - quando) > timedelta(minutes=30):
+    for p in db.listar_pedidos(limit=5000):
+        dia_p = (p["criado_em"] or "")[:10]
+        if q_norm:
+            # com busca ativa, busca em TODOS os pedidos (inclusive dias anteriores)
+            if q_norm not in (f"{p['nome']} {p['codigo']} {p['whatsapp']}".lower()):
                 continue
-        if q_norm and q_norm not in (f"{p['nome']} {p['codigo']} {p['whatsapp']}".lower()):
-            continue
+            p["pendente_antigo"] = False
+        else:
+            # front limpo: so pedidos de HOJE + pendentes de dias anteriores
+            # (aguardando_pagamento, ainda nao atendidos) — estes destacados
+            if dia_p != hoje_iso and p["status"] != "aguardando_pagamento":
+                continue
+            p["pendente_antigo"] = (dia_p != hoje_iso and p["status"] == "aguardando_pagamento")
         p["itens_lista"] = json.loads(p["itens"])
         p["total_pago"] = db.total_com_frete(p)
         p["endereco_completo"] = endereco_completo(p)
@@ -776,9 +776,11 @@ def admin_pedidos(request: Request, q: str = ""):
         visiveis.append(p)
     pedidos = visiveis
     produtos = db.listar_produtos(ativos_apenas=False)
+
     ctx = context_base(request)
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
                 "bloqueios": db.listar_bloqueios(), "q": q,
+                "hoje_iso": hoje_iso, "anos": db.anos_com_pedidos(),
                 "reset": request.query_params.get("reset", ""),
                 "import": request.query_params.get("import", ""),
                 "status_opcoes":
@@ -786,18 +788,55 @@ def admin_pedidos(request: Request, q: str = ""):
     return templates.TemplateResponse("admin/pedidos.html", ctx)
 
 
+@app.get("/admin/pedidos/historico", response_class=HTMLResponse)
+def admin_pedidos_historico(request: Request, ano: str = "", mes: str = "", dia: str = ""):
+    """Tela de historico: pedidos de dias anteriores, agrupados pelo dia, com abas por ano
+    e filtro por mes/dia. E para ca que os pedidos saem do front (cada um no seu dia/ano)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    ano = (ano or "").strip()[:4]
+    mes = (mes or "").strip()[:2]
+    dia = (dia or "").strip()[:10]
+    pedidos = db.listar_pedidos_periodo(ano=ano, mes=mes, dia=dia)
+    grupos = {}  # dia YYYY-MM-DD -> lista de pedidos (mais recentes primeiro)
+    for p in pedidos:
+        p["itens_lista"] = json.loads(p["itens"])
+        p["total_pago"] = db.total_com_frete(p)
+        p["endereco_completo"] = endereco_completo(p)
+        p["wa_aviso"] = wa_link(p["whatsapp"], mensagem_status_cliente(p, p["status"]))
+        grupos.setdefault((p["criado_em"] or "")[:10], []).append(p)
+    ret = f"/admin/pedidos/historico?ano={ano}&mes={mes}&dia={dia}"
+    ctx = context_base(request)
+    ctx.update({"grupos": grupos, "pedidos_qtd": len(pedidos),
+                "anos": db.anos_com_pedidos(), "dias": db.dias_com_pedidos(ano, mes),
+                "ano": ano, "mes": mes, "dia": dia, "ret": ret,
+                "hoje_iso": agora_br().strftime("%Y-%m-%d"),
+                "status_opcoes":
+                ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
+    return templates.TemplateResponse("admin/pedidos_historico.html", ctx)
+
+
+def _retorno_seguro(ret: str) -> str:
+    """Só aceita volta para telas internas do admin (evita redirect externo)."""
+    r = (ret or "").strip()
+    if r.startswith("/admin/pedidos"):
+        return r
+    return "/admin/pedidos"
+
+
 @app.get("/admin/pedido/{codigo}/status")
-def admin_status_get(request: Request, codigo: str, status: str = ""):
+def admin_status_get(request: Request, codigo: str, status: str = "", ret: str = ""):
     """Fallback: se algum navegador/proxy transformar o POST em GET, aplica o status mesmo assim."""
     if admin_logado(request) and status in ("aguardando_pagamento", "pago", "em_producao",
                                              "saiu_para_entrega", "entregue", "cancelado"):
-        admin_muda_status(request, codigo, status)
-        return RedirectResponse("/admin/pedidos")
+        admin_muda_status(request, codigo, status, ret=ret)
+        return RedirectResponse(_retorno_seguro(ret))
     return RedirectResponse("/admin/pedidos")
 
 
 @app.post("/admin/pedido/{codigo}/status")
-def admin_muda_status(request: Request, codigo: str, status: str = Form(...), origem: str = Form("")):
+def admin_muda_status(request: Request, codigo: str, status: str = Form(...), origem: str = Form(""),
+                      ret: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
     codigo = codigo.upper()
@@ -825,7 +864,9 @@ def admin_muda_status(request: Request, codigo: str, status: str = Form(...), or
             db.registrar_aviso(pedido["codigo"], status, "api" if enviado else "link")
     except Exception as e:
         print(f"[aviso] erro ignorado: {e}")
-    return RedirectResponse("/admin/pedidos")
+    if origem == "recibo":
+        return RedirectResponse(f"/admin/pedido/{codigo}/recibo")
+    return RedirectResponse(_retorno_seguro(ret))
 
 
 def _tentar_enviar_whatsapp_api(pedido: dict, status: str) -> bool:

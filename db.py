@@ -381,6 +381,45 @@ def listar_pedidos(limit: int = 200):
         "SELECT * FROM pedidos ORDER BY id DESC LIMIT ?", (limit,))]
 
 
+def listar_pedidos_periodo(ano: str = "", mes: str = "", dia: str = "", limit: int = 5000):
+    """Pedidos filtrados por ano/mês/dia (criado_em, YYYY-MM-DD...). Sem filtro, traz todos."""
+    sql = "SELECT * FROM pedidos WHERE 1=1"
+    params: list = []
+    if dia:
+        sql += " AND criado_em LIKE ?"
+        params.append(f"{dia}%")
+    elif ano and mes:
+        sql += " AND criado_em LIKE ?"
+        params.append(f"{ano}-{mes}%")
+    elif ano:
+        sql += " AND criado_em LIKE ?"
+        params.append(f"{ano}%")
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(limit)
+    return [dict(r) for r in query(sql, tuple(params))]
+
+
+def anos_com_pedidos():
+    """Anos (YYYY) que têm pedidos, com contagem — para as abas do histórico."""
+    return [dict(r) for r in query(
+        "SELECT substr(criado_em,1,4) AS ano, COUNT(*) AS qtd FROM pedidos "
+        "WHERE length(criado_em) >= 4 GROUP BY ano ORDER BY ano DESC")]
+
+
+def dias_com_pedidos(ano: str = "", mes: str = ""):
+    """Dias (YYYY-MM-DD) com pedidos dentro do ano/mês — chips de filtro no histórico."""
+    sql = "SELECT substr(criado_em,1,10) AS dia, COUNT(*) AS qtd FROM pedidos WHERE length(criado_em) >= 10"
+    params: list = []
+    if ano and mes:
+        sql += " AND criado_em LIKE ?"
+        params.append(f"{ano}-{mes}%")
+    elif ano:
+        sql += " AND criado_em LIKE ?"
+        params.append(f"{ano}%")
+    sql += " GROUP BY dia ORDER BY dia DESC"
+    return [dict(r) for r in query(sql, tuple(params))]
+
+
 def mudar_status(codigo: str, status: str) -> None:
     pago_em = agora_br() if status == "pago" else None
     if pago_em:

@@ -29,8 +29,15 @@
 
     <!-- PEDIDOS -->
     <section>
-      <h2 class="fd font-black text-3xl mb-2">Pedidos ({{ pedidos|length }})</h2>
-      <p class="text-xs text-[#6b6156] mb-4">Pedidos marcados <b>entregue</b> ficam aqui por 30 minutos e depois saem — histórico completo no 📒 Livro Caixa, com o recibo.</p>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <a href="/admin/pedidos" class="px-4 py-2 rounded-full text-sm font-bold bg-[#234E36] text-white shadow-sm">📌 Hoje · {{ hoje_iso|br_data }} ({{ pedidos|length }})</a>
+        {% for a in anos %}
+        <a href="/admin/pedidos/historico?ano={{ a.ano }}" class="px-4 py-2 rounded-full text-sm font-bold border border-black/15 bg-white hover:border-[#234E36] hover:text-[#234E36] transition-colors">🗓️ {{ a.ano }} <span class="text-[10px] opacity-70">({{ a.qtd }})</span></a>
+        {% endfor %}
+        {% if anos %}<a href="/admin/pedidos/historico" class="px-4 py-2 rounded-full text-sm font-bold border border-dashed border-black/25 bg-white hover:border-[#234E36] hover:text-[#234E36] transition-colors">🗂️ Todos os anos</a>{% endif %}
+      </div>
+      <h2 class="fd font-black text-3xl mb-2">Pedidos</h2>
+      <p class="text-xs text-[#6b6156] mb-4">Aqui só ficam os pedidos de <b>hoje</b> e os de dias anteriores que ainda <b>não foram atendidos</b> (aguardando pagamento) — estes aparecem <b class="text-amber-700">destacados em âmbar ⚠️</b>. Os demais saem do front e vão para o <b>histórico</b> nos botões de ano acima, cada pedido no seu dia. Resumo financeiro completo no 📒 Livro Caixa.</p>
       <form method="get" action="/admin/pedidos" class="mb-6 flex flex-wrap gap-2 max-w-xl">
         <input name="q" value="{{ q }}" placeholder="🔍 Buscar por cliente, código do pedido ou WhatsApp..."
                class="flex-1 rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
@@ -39,13 +46,14 @@
       </form>
       <div class="space-y-4">
         {% for p in pedidos %}
-        <details id="{{ p.codigo }}" class="bg-white rounded-2xl shadow-sm overflow-hidden group">
+        <details id="{{ p.codigo }}" class="rounded-2xl shadow-sm overflow-hidden group {% if p.pendente_antigo %}bg-amber-50 ring-2 ring-amber-400{% else %}bg-white{% endif %}">
           <summary class="cursor-pointer list-none p-5 flex flex-wrap items-center gap-4">
             <span class="fd font-black text-lg">{{ p.codigo }}</span>
             <span class="text-sm font-semibold">{{ p.nome }}</span>
             <span class="text-sm text-ink-soft">R$ {{ "%.2f"|format(p.total_pago)|replace(".", ",") }}{% if p.frete and p.frete > 0 %} <span class="text-[10px] text-ink-soft">(+ frete R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }})</span>{% endif %}</span>
             <span class="text-xs text-ink-soft">{{ p.criado_em|br_data }}</span>
             <span class="ml-auto flex items-center gap-2">
+              {% if p.pendente_antigo %}<span class="text-xs font-black px-3 py-1.5 rounded-full bg-amber-500 text-white">⚠️ pendente desde {{ p.criado_em|br_data }}</span>{% endif %}
               <a href="/admin/pedido/{{ p.codigo }}/recibo" title="Recibo 80mm — imprimir, salvar PDF ou enviar no WhatsApp"
                  class="text-xs font-bold px-3 py-1.5 rounded-full border border-[#C9A227]/50 bg-[#C9A227]/15 text-[#7a5f10] hover:bg-[#C9A227]/30 transition-colors">🧾 Recibo</a>
               <span class="text-xs font-bold px-3 py-1.5 rounded-full

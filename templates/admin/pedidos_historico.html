@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico de pedidos — GIGI Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Outfit',sans-serif}.fd{font-family:'Fraunces',serif}</style>
+</head>
+<body class="bg-[#FAF6EF] text-[#2B2118] min-h-screen">
+  <header class="bg-[#FAF6EF]/95 backdrop-blur border-b border-[#2B2118]/10 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/logo-simbolo.svg" class="w-9 h-9">
+        <div><p class="fd font-black text-xl leading-none">GIGI</p><p class="text-[10px] tracking-[0.3em] text-[#6b6156]">HISTÓRICO</p></div>
+      </div>
+      <div class="flex gap-3 text-sm">
+        <a href="/admin/pedidos" class="hover:underline font-bold">📌 Pedidos de hoje</a>
+        <a href="/admin/produtos" class="hover:underline">Produtos</a>
+        <a href="/admin/caixa" class="hover:underline">📒 Livro Caixa</a>
+        <a href="/admin/posts" class="hover:underline hidden md:inline">🎨 Posts</a>
+        <a href="/admin/nps" class="hover:underline hidden md:inline">⭐ NPS</a>
+        <a href="/" target="_blank" class="hover:underline">Ver site</a>
+        <a href="/admin/logout" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full font-semibold">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 py-8 space-y-8">
+
+    <section>
+      <!-- abas por ano -->
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <a href="/admin/pedidos" class="px-4 py-2 rounded-full text-sm font-bold border border-black/15 bg-white hover:border-[#234E36] hover:text-[#234E36] transition-colors">📌 Hoje · {{ hoje_iso|br_data }}</a>
+        {% for a in anos %}
+        <a href="/admin/pedidos/historico?ano={{ a.ano }}"
+           class="px-4 py-2 rounded-full text-sm font-bold border transition-colors {% if ano == a.ano %}bg-[#234E36] text-white border-[#234E36] shadow-sm{% else %}border-black/15 bg-white hover:border-[#234E36] hover:text-[#234E36]{% endif %}">🗓️ {{ a.ano }} <span class="text-[10px] opacity-70">({{ a.qtd }})</span></a>
+        {% endfor %}
+        <a href="/admin/pedidos/historico" class="px-4 py-2 rounded-full text-sm font-bold border border-dashed transition-colors {% if not ano %}bg-[#234E36] text-white border-[#234E36]{% else %}border-black/25 bg-white hover:border-[#234E36] hover:text-[#234E36]{% endif %}">🗂️ Todos os anos</a>
+      </div>
+
+      <h2 class="fd font-black text-3xl mb-2">🗂️ Histórico de pedidos</h2>
+      <p class="text-xs text-[#6b6156] mb-4">
+        {% if dia %}Pedidos de <b>{{ dia|br_data }}</b>
+        {% elif mes and ano %}Pedidos de <b>{{ mes }}/{{ ano }}</b>
+        {% elif ano %}Pedidos de <b>{{ ano }}</b>
+        {% else %}Todos os pedidos de dias anteriores{% endif %}
+        — {{ pedidos_qtd }} no total, agrupados pelo dia. O front em <a href="/admin/pedidos" class="underline font-bold">Pedidos</a> mostra só o dia de hoje.
+      </p>
+
+      <!-- filtros: mes + dias com pedidos -->
+      <div class="flex flex-wrap items-center gap-2 mb-6">
+        <form method="get" action="/admin/pedidos/historico" class="flex flex-wrap gap-2 items-center">
+          <input type="hidden" name="ano" value="{{ ano }}">
+          <select name="mes" class="rounded-xl border border-black/15 px-3 py-2 text-sm bg-white outline-none">
+            <option value="">Todos os meses</option>
+            {% for m in ['01','02','03','04','05','06','07','08','09','10','11','12'] %}
+            <option value="{{ m }}" {% if mes == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+          <button class="bg-[#234E36] text-white font-bold px-4 py-2 rounded-xl hover:bg-[#1A3A29] text-sm">Filtrar mês</button>
+          {% if mes or dia %}<a href="/admin/pedidos/historico{% if ano %}?ano={{ ano }}{% endif %}" class="text-sm font-bold text-[#6b6156] hover:text-[#2B2118] underline">× limpar filtro</a>{% endif %}
+        </form>
+      </div>
+      {% if dias %}
+      <div class="flex flex-wrap gap-2 mb-6">
+        {% for d in dias %}
+        <a href="/admin/pedidos/historico?ano={{ ano }}&mes={{ mes }}&dia={{ d.dia }}"
+           class="text-xs font-bold px-3 py-1.5 rounded-full border transition-colors {% if dia == d.dia %}bg-[#B4432F] text-white border-[#B4432F]{% else %}bg-white border-black/15 hover:border-[#B4432F] hover:text-[#B4432F]{% endif %}">{{ d.dia|br_data }} <span class="opacity-70">({{ d.qtd }})</span></a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- grupos por dia -->
+      <div class="space-y-6">
+        {% for dia_grupo, lista in grupos.items() %}
+        <div>
+          <div class="flex items-center gap-3 mb-3">
+            <h3 class="fd font-black text-xl">📅 {{ dia_grupo|br_data }}</h3>
+            <span class="text-xs font-bold text-[#6b6156]">{{ lista|length }} pedido(s)</span>
+            <span class="flex-1 border-t border-black/10"></span>
+          </div>
+          <div class="space-y-4">
+            {% for p in lista %}
+            <details id="{{ p.codigo }}" class="bg-white rounded-2xl shadow-sm overflow-hidden group {% if p.status == 'aguardando_pagamento' %}ring-2 ring-amber-400 bg-amber-50{% endif %}">
+              <summary class="cursor-pointer list-none p-5 flex flex-wrap items-center gap-4">
+                <span class="fd font-black text-lg">{{ p.codigo }}</span>
+                <span class="text-sm font-semibold">{{ p.nome }}</span>
+                <span class="text-sm">R$ {{ "%.2f"|format(p.total_pago)|replace(".", ",") }}{% if p.frete and p.frete > 0 %} <span class="text-[10px] text-[#6b6156]">(+ frete R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }})</span>{% endif %}</span>
+                <span class="text-xs text-[#6b6156]">{{ p.criado_em|br_data }}</span>
+                <span class="ml-auto flex items-center gap-2">
+                  {% if p.status == 'aguardando_pagamento' %}<span class="text-xs font-black px-3 py-1.5 rounded-full bg-amber-500 text-white">⚠️ não atendido</span>{% endif %}
+                  <a href="/admin/pedido/{{ p.codigo }}/recibo" title="Recibo 80mm"
+                     class="text-xs font-bold px-3 py-1.5 rounded-full border border-[#C9A227]/50 bg-[#C9A227]/15 text-[#7a5f10] hover:bg-[#C9A227]/30 transition-colors">🧾 Recibo</a>
+                  <span class="text-xs font-bold px-3 py-1.5 rounded-full
+                    {% if p.status == 'aguardando_pagamento' %}bg-yellow-100 text-yellow-800
+                    {% elif p.status == 'pago' %}bg-blue-100 text-blue-800
+                    {% elif p.status == 'em_producao' %}bg-purple-100 text-purple-800
+                    {% elif p.status == 'saiu_para_entrega' %}bg-orange-100 text-orange-800
+                    {% elif p.status == 'entregue' %}bg-green-100 text-green-800
+                    {% else %}bg-red-100 text-red-800{% endif %}">{{ p.status|replace('_',' ') }}</span>
+                </span>
+              </summary>
+              <div class="border-t border-black/5 p-5 grid gap-5 md:grid-cols-2">
+                <div class="text-sm space-y-1.5">
+                  <p><b>WhatsApp:</b> <a class="text-green-700 underline" href="https://wa.me/{{ p.whatsapp }}" target="_blank">{{ p.whatsapp }}</a></p>
+                  <p><b>Tipo:</b> {{ p.tipo }}{% if p.tipo == 'entrega' and p.frete %} · <b>frete:</b> R$ {{ "%.2f"|format(p.frete)|replace(".", ",") }}{% endif %}</p>
+                  {% if p.endereco %}<p><b>Endereço:</b> {{ p.endereco_completo }}</p>{% endif %}
+                  {% if p.data_entrega %}<p>📅 <b>Entrega:</b> {{ p.data_entrega|br_data }}{% if p.horario_entrega %} · {{ p.horario_entrega }}{% endif %}</p>{% endif %}
+                  {% if p.observacao %}<p><b>Obs:</b> {{ p.observacao }}</p>{% endif %}
+                  <p class="mt-2"><a href="{{ p.wa_aviso }}" target="_blank" class="inline-block bg-[#25D366] hover:bg-[#1fb857] text-white text-xs font-bold px-4 py-2 rounded-full">💬 Avisar cliente no WhatsApp</a></p>
+                  <ul class="mt-2 space-y-1">
+                    {% for item in p.itens_lista %}
+                    <li>• {{ item.qtd }}× {{ item.nome }} — R$ {{ "%.2f"|format(item.preco*item.qtd)|replace(".", ",") }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                <form method="post" action="/admin/pedido/{{ p.codigo }}/status" class="flex flex-wrap gap-2 content-start">
+                  <input type="hidden" name="ret" value="{{ ret }}">
+                  {% for s in status_opcoes %}
+                  {% if not (p.status == 'pago' and s == 'aguardando_pagamento') %}
+                  <button name="status" value="{{ s }}"
+                    class="text-xs font-bold px-3.5 py-2 rounded-full border transition-colors
+                      {% if p.status == s %}bg-[#234E36] text-white border-[#234E36]{% else %}border-black/15 hover:border-[#234E36] hover:text-[#234E36]{% endif %}">{{ s|replace('_',' ') }}</button>
+                  {% endif %}
+                  {% endfor %}
+                </form>
+              </div>
+            </details>
+            {% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <p class="text-[#6b6156]">Nenhum pedido neste período. 🥖</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>
