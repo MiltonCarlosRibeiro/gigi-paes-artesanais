@@ -598,10 +598,8 @@ def _arquivo_post_seguro(nome: str):
     return None
 
 
-@app.get("/admin/posts", response_class=HTMLResponse)
-def admin_posts(request: Request):
-    if not admin_logado(request):
-        return RedirectResponse("/admin")
+def _listar_arquivos_posts() -> list:
+    """Arquivos gerados em automacao/out (sem os *_hoje, duplicados do datado)."""
     arquivos = []
     if OUT_POSTS.exists():
         for f in sorted(OUT_POSTS.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
@@ -619,6 +617,14 @@ def admin_posts(request: Request):
                 "conteudo": (f.read_text(encoding="utf-8", errors="ignore")[:1500]
                              if f.suffix.lower() == ".txt" else ""),
             })
+    return arquivos
+
+
+@app.get("/admin/posts", response_class=HTMLResponse)
+def admin_posts(request: Request):
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    arquivos = _listar_arquivos_posts()
     ctx = context_base(request)
     try:
         horarios = json.loads(db.get_config("post_horarios", "[]"))
@@ -637,15 +643,52 @@ def admin_posts(request: Request):
 
 @app.post("/admin/posts/gerar")
 def admin_posts_gerar(request: Request):
+    """Fallback sem JS do botao 'Criar e postar agora' (redirect classico).
+    Botao manual: cria e posta na hora MESMO com a pausa ativa (a pausa vale
+    so para os horarios automaticos do cron)."""
     if not admin_logado(request):
         return RedirectResponse("/admin")
     try:
-        from automacao.gerar_post import gerar
-        gerar()
-    except Exception as e:
-        print(f"[posts] erro ao gerar: {e}")
+        resultado = _executar_posts(forcar=True)
+        postados = resultado.get("postados") or []
+        if postados and all(r.get("ok") for r in postados):
+            return RedirectResponse("/admin/posts?postado=1")
         return RedirectResponse("/admin/posts?erro=1")
-    return RedirectResponse("/admin/posts?ok=1")
+    except Exception as e:
+        print(f"[posts] erro ao criar/postar: {e}")
+        _registrar_historico({"hora": datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m %H:%M"),
+                              "ok": False, "status": 500, "erro": str(e)[:200]})
+        return RedirectResponse("/admin/posts?erro=1")
+
+
+@app.post("/admin/posts/api/criar-postar")
+def admin_posts_api_criar_postar(request: Request):
+    """UMA única chamada de API: cria o post (arte + legenda) E publica no
+    Instagram agora, devolvendo JSON para o painel atualizar sem reload (fetch).
+    Botão manual: ignora a pausa — a pausa vale só para os horários automáticos.
+    """
+    if not admin_logado(request):
+        return JSONResponse({"ok": False, "erro": "não autorizado"}, status_code=401)
+    try:
+        resultado = _executar_posts(forcar=True)
+    except Exception as e:
+        print(f"[posts] erro na API criar-postar: {e}")
+        _registrar_historico({"hora": datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m %H:%M"),
+                              "ok": False, "status": 500, "erro": str(e)[:200]})
+        return JSONResponse({"ok": False, "erro": f"{type(e).__name__}: {str(e)[:300]}"})
+    postados = resultado.get("postados") or []
+    ok = bool(postados) and all(r.get("ok") for r in postados)
+    primeiro = postados[0] if postados else {}
+    return JSONResponse({
+        "ok": ok,
+        "postado": ok,
+        "produto": primeiro.get("produto"),
+        "imagem": primeiro.get("imagem"),
+        "media_id": primeiro.get("media_id"),
+        "erro": None if ok else (primeiro.get("erro") or "falha ao publicar"),
+        "historico": _ler_historico(5),
+        "arquivos": _listar_arquivos_posts(),
+    })
 
 
 @app.post("/admin/posts/pausar")
@@ -1380,6 +1423,39 @@ def _ler_historico(limite: int = 5) -> list:
         return []
 
 
+def _limpar_posts_antigos(stem_atual: str, pastas: list | None = None) -> int:
+    """Apaga os arquivos gerados de posts ANTIGOS (automacao/out e static/img/posts),
+    mantendo so os do post que acabou de ser criado e os *_hoje (sempre sobrescritos).
+    O historico completo fica no banco (post_historico + post_images, servidas por
+    /midia/...), entao nao precisa ficar deletando post antigo na mao.
+    Retorna quantos arquivos foram apagados."""
+    if pastas is None:
+        pastas = [OUT_POSTS, BASE_DIR / "static" / "img" / "posts"]
+    stem_atual = (stem_atual or "").strip()
+    # base do carimbo (post_20261204_145434_slug -> 20261204_145434_slug) para
+    # casar com a legenda do mesmo post (legenda_20261204_145434_slug)
+    base_atual = stem_atual[5:] if stem_atual.startswith("post_") else stem_atual
+    apagados = 0
+    for pasta in pastas:
+        if not pasta or not Path(pasta).exists():
+            continue
+        for f in Path(pasta).iterdir():
+            if not f.is_file() or f.name == "rotacao.txt":
+                continue
+            if f.stem.endswith("_hoje"):
+                continue  # post_hoje/legenda_hoje sao sobrescritos no proximo post
+            if not (f.name.startswith("post_") or f.name.startswith("legenda_")):
+                continue
+            if base_atual and base_atual in f.stem:
+                continue  # e do post atual (imagem e legenda)
+            try:
+                f.unlink()
+                apagados += 1
+            except OSError:
+                pass
+    return apagados
+
+
 def _executar_posts(forcar: bool) -> dict:
     """Logica comum do cron e do botao 'Postar agora'.
     forcar=True ignora os horarios e posta na hora. Retorna dict resultado."""
@@ -1411,14 +1487,27 @@ def _executar_posts(forcar: bool) -> dict:
         try:
             img, leg, produto = gerar_post.gerar()
             media_id = publicar_instagram.main(img.name)  # imagem unica por post
+            if not media_id:
+                # main() retorna None quando nao ha token configurado ou a API recusou:
+                # registrar como FALHA para nao fingir que postou
+                raise RuntimeError("publicacao nao confirmada pela API da Meta "
+                                   "(verifique IG_USER_ID/IG_ACCESS_TOKEN e os logs)")
             if h != "agora":
                 db.set_config(f"post_feito_{h}", hoje)
             item = {"horario": h, "produto": produto.get("nome"),
-                    "imagem": img.name, "ok": True}
+                    "imagem": img.name, "ok": True, "media_id": media_id}
             resultados.append(item)
             _registrar_historico({"hora": agora.strftime("%d/%m %H:%M"), "ok": True,
                                   "status": 200, "produto": produto.get("nome"),
+                                  "slug": produto.get("slug"),
                                   "imagem": img.name, "media_id": media_id})
+            # post publicado: limpa os arquivos dos posts antigos (historico fica no banco)
+            try:
+                n_apagados = _limpar_posts_antigos(img.stem)
+                if n_apagados:
+                    print(f"[posts] limpeza: {n_apagados} arquivo(s) de posts antigos apagados")
+            except Exception as e:
+                print(f"[posts] aviso: falha ao limpar posts antigos: {e}")
         except Exception as e:
             msg = str(e)
             m = re.search(r"HTTP (\d{3})", msg)
@@ -1457,9 +1546,10 @@ def admin_posts_postar_agora(request: Request):
         return RedirectResponse("/admin/posts?pausado=1")
     try:
         resultado = _executar_posts(forcar=True)
-        if resultado.get("postados"):
+        postados = resultado.get("postados") or []
+        if postados and all(r.get("ok") for r in postados):
             return RedirectResponse("/admin/posts?postado=1")
-        return RedirectResponse("/admin/posts")
+        return RedirectResponse("/admin/posts?erro=1")
     except Exception as e:
         _registrar_historico({"hora": datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m %H:%M"),
                               "ok": False, "status": 500, "erro": str(e)[:200]})

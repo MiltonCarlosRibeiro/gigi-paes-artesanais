@@ -3,6 +3,18 @@
 > Status atual: **a parte de GERAR arte + legenda funciona 100%** (testado).
 > Falta só o **token da Meta** pra publicar automático — passo a passo no fim deste arquivo.
 
+## Painel admin (mais fácil): /admin/posts
+
+- O botão **✨ Criar e postar agora** **cria e já publica** no Instagram na hora
+  (gera arte + legenda e chama a API da Meta — não precisa baixar arquivo nenhum).
+- Os **horários salvos** também criam e postam sozinhos: no Render o
+  `.github/workflows/post-instagram.yml` chama o endpoint a cada 15 min; localmente,
+  agende `automacao\postar_agendado.bat` no Agendador de Tarefas a cada 15 min
+  (ele usa a mesma lógica: `automacao/postar_agendado.py`).
+- A rotação **não repete o último postado** (lê o histórico salvo no banco) e, após
+  cada publicação, os arquivos dos posts antigos são apagados automaticamente —
+  o histórico dos últimos 20 posts fica no banco e aparece no painel.
+
 ## O que o robô faz (todo dia, 1 comando)
 
 ```

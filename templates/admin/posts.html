@@ -31,12 +31,13 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="fd font-black text-3xl">🎨 Posts do Instagram</h2>
-        <p class="text-sm text-[#6b6155] mt-1">Gera imagem 1080×1080 + legenda pronta (rotação automática entre os produtos).</p>
+        <p class="text-sm text-[#6b6155] mt-1">Cria imagem 1080×1080 + legenda e <b>já publica no Instagram na hora</b> (rotação automática entre os produtos, sem repetir o último postado).</p>
       </div>
-      <form method="post" action="/admin/posts/gerar">
-        <button class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">✨ Gerar novo post</button>
-      </form>
+      <button id="btn-criar-postar" onclick="criarEPostar(this)"
+              class="bg-[#B4432F] hover:bg-[#9c3826] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">✨ Criar e postar agora</button>
     </div>
+
+    <div id="banner-acao" class="hidden font-bold rounded-xl px-5 py-3"></div>
 
     {% if postado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post enviado agora ao Instagram!</p>{% endif %}
     {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao disparar o post (veja o banner de status abaixo).</p>{% endif %}
@@ -45,15 +46,13 @@
     <div class="bg-white rounded-2xl shadow-sm p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="font-bold">⚡ Postar agora</p>
-          <p class="text-sm text-[#6b6155] mt-0.5">Ignora os horários e dispara um post na hora (respeita a pausa).</p>
+          <p class="font-bold">⚡ Criar e postar agora</p>
+          <p class="text-sm text-[#6b6155] mt-0.5">O botão <b>✨ Criar e postar agora</b> acima faz <b>tudo em uma única chamada de API</b>: cria a arte + legenda, publica no Instagram na hora e já mostra o resultado aqui — sem sair da página, sem dar refresh. A pausa não bloqueia o botão manual (ela vale só para os horários automáticos).</p>
         </div>
-        <form method="post" action="/admin/posts/postar_agora">
-          <button class="bg-[#234E36] hover:bg-[#1a3a28] text-white font-bold px-6 py-3 rounded-xl text-sm shadow">🚀 Postar agora</button>
-        </form>
       </div>
       <div class="mt-4 border-t border-black/5 pt-4">
         <p class="font-bold text-sm mb-2">📋 Status dos últimos 5 posts</p>
+        <div id="lista-historico">
         {% for p in historico %}
           <div class="flex items-center gap-3 py-1.5 text-sm border-b border-black/5 last:border-0">
             {% if p.ok %}
@@ -70,6 +69,7 @@
         {% else %}
           <p class="text-sm text-[#6b6155] italic">Nenhum post disparado ainda.</p>
         {% endfor %}
+        </div>
       </div>
     </div>
 
@@ -78,9 +78,9 @@
         <p class="font-bold">⏸️ Post automático diário no Instagram</p>
         <p class="text-sm text-[#6b6155] mt-0.5">
           {% if pausado %}
-            Status: <span class="text-red-700 font-bold">PAUSADO</span> — o agendamento (cron) pula o post enquanto estiver assim.
+            Status: <span class="text-red-700 font-bold">PAUSADO</span> — os horários automáticos (cron) não postam enquanto estiver assim. O botão manual <b>✨ Criar e postar agora</b> continua postando na hora.
           {% else %}
-            Status: <span class="text-green-700 font-bold">ATIVO</span> — o agendamento posta todo dia às 7h (horário de Brasília).
+            Status: <span class="text-green-700 font-bold">ATIVO</span> — o agendamento cria e posta nos horários cadastrados abaixo (horário de Brasília).
           {% endif %}
         </p>
       </div>
@@ -95,7 +95,7 @@
 
     <div class="bg-white rounded-2xl shadow-sm p-5">
       <p class="font-bold">⏰ Horários dos posts automáticos (horário de Brasília)</p>
-      <p class="text-sm text-[#6b6155] mt-0.5">O agendamento roda a cada 15 min e posta um produto (rotação) em cada horário salvo. Hoje são {{ horarios|length }} horário(s) cadastrado(s) — máximo 8.</p>
+      <p class="text-sm text-[#6b6155] mt-0.5">O agendamento roda a cada 15 min e <b>cria e posta na hora</b> um produto (rotação, sem repetir o último) em cada horário salvo. Hoje são {{ horarios|length }} horário(s) cadastrado(s) — máximo 8.</p>
       <div class="flex flex-wrap gap-2 mt-3 mb-3">
         {% for h in horarios %}
           <span class="inline-flex items-center gap-2 bg-[#FAF6EF] border border-black/10 rounded-full pl-4 pr-2 py-1.5 text-sm font-bold">
@@ -115,10 +115,10 @@
       </form>
     </div>
 
-    {% if gerado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post gerado com sucesso — baixe a imagem e a legenda abaixo.</p>{% endif %}
-    {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao gerar o post (veja os logs do servidor).</p>{% endif %}
+    {% if gerado %}<p class="bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ Post criado com sucesso.</p>{% endif %}
+    {% if erro %}<p class="bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Erro ao criar/postar (veja o status abaixo e os logs do servidor).</p>{% endif %}
 
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div id="grid-posts" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
       {% for a in arquivos %}
       <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col">
         {% if a.eh_imagem %}
@@ -152,11 +152,11 @@
         </div>
       </div>
       {% else %}
-        <p class="text-[#6b6156]">Nenhum post ainda — clique em <b>✨ Gerar novo post</b> acima.</p>
+        <p class="text-[#6b6156]">Nenhum post ainda — clique em <b>✨ Criar e postar agora</b> acima.</p>
       {% endfor %}
     </div>
 
-    <p class="text-xs text-[#8a8070]">💡 No Render free os arquivos são temporários (somem a cada deploy) — baixe os que quiser guardar. Quando o valor ou o produto mudar no admin, delete o post antigo e gere um novo: o preço sai sempre do banco.</p>
+    <p class="text-xs text-[#8a8070]">💡 Após cada publicação os arquivos dos posts antigos são apagados automaticamente — não precisa deletar nada na mão. A lembrança fica no banco: histórico dos últimos 20 posts (acima) e a rotação evita repetir o produto do último post. O preço sai sempre do banco, então se mudar valor no admin o próximo post já sai certo.</p>
   </main>
 
   <script>
@@ -167,6 +167,108 @@
         btn.textContent = '✅ Copiada!';
         setTimeout(() => { btn.textContent = antigo; }, 1800);
       });
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // UMA única chamada de API: cria o post E publica no Instagram agora.
+    // O servidor devolve JSON e a página se atualiza aqui, sem reload.
+    async function criarEPostar(btn) {
+      btn.disabled = true;
+      const antigo = btn.textContent;
+      btn.textContent = '⏳ Criando e postando...';
+      const banner = document.getElementById('banner-acao');
+      banner.className = 'bg-yellow-100 text-yellow-800 font-bold rounded-xl px-5 py-3';
+      banner.textContent = '⏳ Criando o post e enviando ao Instagram...';
+      try {
+        const resp = await fetch('/admin/posts/api/criar-postar', { method: 'POST' });
+        const dados = await resp.json();
+        if (resp.status === 401) {
+          banner.className = 'bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3';
+          banner.textContent = '⚠️ Sessão expirada — faça login novamente em /admin.';
+          return;
+        }
+        if (dados.ok && dados.postado) {
+          banner.className = 'bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3';
+          banner.textContent = `✅ "${dados.produto}" publicado agora no Instagram! (media_id ${dados.media_id})`;
+        } else {
+          banner.className = 'bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3';
+          banner.textContent = '⚠️ Criou mas NÃO postou: ' + (dados.erro || 'erro desconhecido') + ' — veja o status abaixo.';
+        }
+        if (dados.historico) renderHistorico(dados.historico);
+        if (dados.arquivos) renderArquivos(dados.arquivos);
+      } catch (e) {
+        banner.className = 'bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3';
+        banner.textContent = '⚠️ Falha na chamada de API: ' + e;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = antigo;
+      }
+    }
+
+    function renderHistorico(hist) {
+      const el = document.getElementById('lista-historico');
+      if (!el) return;
+      if (!hist || !hist.length) {
+        el.innerHTML = '<p class="text-sm text-[#6b6155] italic">Nenhum post disparado ainda.</p>';
+        return;
+      }
+      el.innerHTML = hist.map(p => `
+        <div class="flex items-center gap-3 py-1.5 text-sm border-b border-black/5 last:border-0">
+          ${p.ok
+            ? '<span class="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center font-black text-xs shrink-0" title="Enviado">✓</span>'
+            : '<span class="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center font-black text-xs shrink-0" title="Falhou">✕</span>'}
+          <span class="text-[#6b6155] shrink-0">${esc(p.hora || '')}</span>
+          <span class="font-semibold truncate">${esc(p.produto || p.imagem || '—')}</span>
+          <span class="ml-auto shrink-0 text-xs font-bold ${p.ok ? 'text-green-700' : 'text-red-700'}">HTTP ${esc(p.status || '')}</span>
+          ${p.media_id ? `<span class="shrink-0 text-xs text-[#6b6155]">id ${esc(p.media_id)}</span>` : ''}
+          ${p.erro ? `<span class="shrink-0 text-xs text-red-500 truncate max-w-56" title="${esc(p.erro)}">${esc((p.erro||'').slice(0,40))}…</span>` : ''}
+        </div>`).join('');
+    }
+
+    function renderArquivos(arquivos) {
+      const grid = document.getElementById('grid-posts');
+      if (!grid) return;
+      if (!arquivos || !arquivos.length) {
+        grid.innerHTML = '<p class="text-[#6b6156]">Nenhum post ainda — clique em <b>✨ Criar e postar agora</b> acima.</p>';
+        return;
+      }
+      grid.innerHTML = arquivos.map((a, i) => {
+        const url = encodeURIComponent(a.nome);
+        const info = `<p class="text-[11px] text-[#6b6155] truncate">${esc(a.nome)} · ${esc(a.tamanho)} · ${esc(a.quando)}</p>`;
+        const del = `<form method="post" action="/admin/posts/deletar" onsubmit="return confirm('Deletar ${esc(a.nome)}?')">
+              <input type="hidden" name="arquivo" value="${esc(a.nome)}">
+              <button class="text-xs font-bold px-3 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 transition-colors">🗑️ Deletar</button>
+            </form>`;
+        if (a.eh_imagem) {
+          return `<div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <a href="/admin/posts/ver?arquivo=${url}" target="_blank">
+              <img src="/admin/posts/ver?arquivo=${url}" class="w-full aspect-square object-cover" alt="${esc(a.nome)}">
+            </a>
+            <div class="p-4 space-y-2 border-t border-black/5">${info}
+              <div class="flex flex-wrap gap-2">
+                <a href="/admin/posts/download?arquivo=${url}" class="text-xs font-bold px-3 py-2 rounded-full bg-[#234E36] text-white hover:bg-[#1A3A29] transition-colors">⬇️ Baixar imagem</a>
+                ${del}
+              </div>
+            </div>
+          </div>`;
+        }
+        return `<div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col">
+          <details class="p-4 bg-[#FAF6EF] flex-1">
+            <summary class="cursor-pointer font-bold text-sm">📄 ${esc(a.nome)}</summary>
+            <pre id="txt-js-${i}" class="whitespace-pre-wrap text-xs text-[#4a4034] mt-2 max-h-64 overflow-auto">${esc(a.conteudo || '')}</pre>
+          </details>
+          <div class="p-4 space-y-2 border-t border-black/5">${info}
+            <div class="flex flex-wrap gap-2">
+              <button onclick="copiar('txt-js-${i}', this)" class="text-xs font-bold px-3 py-2 rounded-full bg-[#234E36] text-white hover:bg-[#1A3A29] transition-colors">📋 Copiar legenda</button>
+              <a href="/admin/posts/download?arquivo=${url}" class="text-xs font-bold px-3 py-2 rounded-full border border-[#234E36] text-[#234E36] hover:bg-[#234E36]/10 transition-colors">⬇️ Baixar</a>
+              ${del}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
     }
   </script>
 </body>

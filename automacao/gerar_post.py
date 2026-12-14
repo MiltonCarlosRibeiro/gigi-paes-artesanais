@@ -166,9 +166,27 @@ def desenhar_trigo_pequeno(img, cx, cy, escala, cor):
     desenhar_logo(img, cx, cy, escala, cor_graos=cor, cor_folhas=OURO, com_arco=False)
 
 
+def _ultimo_postado() -> tuple[str, str]:
+    """Último produto postado COM SUCESSO, lendo o histórico de posts no banco
+    (config 'post_historico', gravado pelo app a cada publicação).
+    Retorna (slug, nome) — ("", "") se ainda não há histórico."""
+    try:
+        hist = json.loads(db.get_config("post_historico", "[]"))
+    except Exception:
+        return "", ""
+    if not isinstance(hist, list):
+        return "", ""
+    for entry in hist:
+        if isinstance(entry, dict) and entry.get("ok"):
+            return str(entry.get("slug") or ""), str(entry.get("produto") or "")
+    return "", ""
+
+
 def escolher_produto() -> tuple[dict, str, list, int]:
-    """Avanca a rotacao e escolhe um produto que AINDA NAO postou hoje (BRT).
-    Se todos os ativos ja postaram hoje, repete o da rotacao (ex: 1 produto so)."""
+    """Avanca a rotacao e escolhe um produto que AINDA NAO postou hoje (BRT)
+    e que NAO e o ultimo postado com sucesso (historico) — assim nao repete o
+    post anterior. Se todos os ativos ja postaram hoje (ou so ha 1 produto),
+    repete o da rotacao."""
     produtos = produtos_do_banco()
     n = len(produtos)
     idx = rotacao()  # ja avanca e persiste
@@ -179,9 +197,20 @@ def escolher_produto() -> tuple[dict, str, list, int]:
         feitos = []
     if not isinstance(feitos, list):
         feitos = []
+    ultimo_slug, ultimo_nome = _ultimo_postado()
+
+    def bloqueado(p: dict) -> bool:
+        if p["slug"] in feitos:
+            return True
+        if ultimo_slug and p["slug"] == ultimo_slug:
+            return True
+        if ultimo_nome and p.get("nome") == ultimo_nome:
+            return True
+        return False
+
     for k in range(n):
         cand = produtos[(idx + k) % n]
-        if cand["slug"] not in feitos:
+        if not bloqueado(cand):
             if k > 0:
                 db.set_rotacao((idx + k) % n)
                 idx = (idx + k) % n
