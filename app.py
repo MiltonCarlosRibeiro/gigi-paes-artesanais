@@ -822,10 +822,16 @@ def admin_pedidos(request: Request, q: str = ""):
 
     ctx = context_base(request)
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
-                "bloqueios": db.listar_bloqueios(), "q": q,
+                "bloqueios": [{"data": b, "pedidos": db.contar_pedidos_data(b)}
+                              for b in db.listar_bloqueios()],
+                "q": q,
                 "hoje_iso": hoje_iso, "anos": db.anos_com_pedidos(),
                 "reset": request.query_params.get("reset", ""),
                 "import": request.query_params.get("import", ""),
+                "bloqueio_ok": request.query_params.get("bloqueio", ""),
+                "bloqueio_n": request.query_params.get("n", "0"),
+                "desbloqueio_ok": request.query_params.get("desbloqueio", ""),
+                "erro_bloqueio": request.query_params.get("erro_bloqueio", ""),
                 "status_opcoes":
                 ["aguardando_pagamento", "pago", "em_producao", "saiu_para_entrega", "entregue", "cancelado"]})
     return templates.TemplateResponse("admin/pedidos.html", ctx)
@@ -959,20 +965,31 @@ def admin_cidade_remover(request: Request, cid: int):
     return RedirectResponse("/admin/pedidos")
 
 
-# ---------- admin: calendario de bloqueios (dias sem entrega) ----------
+# ---------- admin: calendario de bloqueios (dias sem entrega, com rollback) ----------
 @app.post("/admin/bloqueios/adicionar")
 def admin_bloqueio_adicionar(request: Request, data: str = Form(...)):
+    """Bloqueia a data (novos pedidos nao serao aceitos nela). Avisa quantos
+    pedidos ja existentes nessa data (eles continuam validos) — o rollback
+    (desbloquear) fica no botao de cada chip em /admin/pedidos."""
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    db.adicionar_bloqueio(data.strip())
-    return RedirectResponse("/admin/pedidos")
+    d = (data or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", d):
+        return RedirectResponse("/admin/pedidos?erro_bloqueio=1")
+    db.adicionar_bloqueio(d)
+    n = db.contar_pedidos_data(d)
+    return RedirectResponse(f"/admin/pedidos?bloqueio={urllib.parse.quote(d)}&n={n}")
 
 
 @app.post("/admin/bloqueios/{data}/remover")
 def admin_bloqueio_remover(request: Request, data: str):
+    """Rollback do bloqueio: desbloqueia AQUELA data (volta a aceitar pedidos)."""
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    db.remover_bloqueio(data)
+    d = (data or "").strip()
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", d):
+        db.remover_bloqueio(d)
+        return RedirectResponse(f"/admin/pedidos?desbloqueio={urllib.parse.quote(d)}")
     return RedirectResponse("/admin/pedidos")
 
 

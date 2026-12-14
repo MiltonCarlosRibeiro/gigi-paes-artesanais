@@ -176,6 +176,17 @@
     <section id="calendario">
       <h2 class="fd font-black text-3xl mb-5">Calendário — dias sem entrega</h2>
       <div class="bg-white rounded-2xl p-6 shadow-sm">
+        {% if bloqueio_ok %}
+        <p class="mb-4 bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">🚫 {{ bloqueio_ok|br_data }} bloqueado — o cliente não consegue mais escolher essa data no checkout.
+          {% if bloqueio_n|int > 0 %}⚠️ {{ bloqueio_n }} pedido(s) já feito(s) com entrega nessa data <b>continuam válidos</b>.{% endif %}
+          Rollback: é só clicar em <b>✓ desbloquear</b> no chip abaixo.</p>
+        {% endif %}
+        {% if desbloqueio_ok %}
+        <p class="mb-4 bg-green-100 text-green-800 font-bold rounded-xl px-5 py-3">✅ {{ desbloqueio_ok|br_data }} desbloqueado (rollback aplicado) — a data volta a aceitar pedidos no checkout.</p>
+        {% endif %}
+        {% if erro_bloqueio %}
+        <p class="mb-4 bg-red-100 text-red-800 font-bold rounded-xl px-5 py-3">⚠️ Data inválida — use o seletor de data.</p>
+        {% endif %}
         <form method="post" action="/admin/bloqueios/adicionar" class="flex gap-3 mb-5">
           <input name="data" required type="date"
                  class="flex-1 rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
@@ -185,9 +196,11 @@
         <div class="flex flex-wrap gap-2">
           {% for b in bloqueios %}
           <span class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-full bg-red-100 text-red-800">
-            {{ b|br_data }}
-            <form method="post" action="/admin/bloqueios/{{ b }}/remover" onsubmit="return confirm('Voltar a atender nesta data?');">
-              <button title="Desbloquear" class="text-green-700 hover:text-green-900 font-black">✓</button>
+            🚫 {{ b.data|br_data }}
+            {% if b.pedidos %}<span class="text-xs bg-red-200 text-red-900 rounded-full px-2 py-0.5 font-bold" title="Pedidos com entrega nessa data (continuam válidos)">🧾 {{ b.pedidos }}</span>{% endif %}
+            <form method="post" action="/admin/bloqueios/{{ b.data }}/remover"
+                  onsubmit="return confirm('Desbloquear {{ b.data|br_data }}? (rollback do bloqueio — novos pedidos nessa data voltam a ser aceitos)');">
+              <button title="Desbloquear (rollback)" class="text-xs bg-green-700 text-white rounded-full px-2.5 py-1 font-bold hover:bg-green-800">✓ desbloquear</button>
             </form>
           </span>
           {% endfor %}
@@ -195,7 +208,7 @@
         {% else %}
         <p class="text-sm text-ink-soft">Nenhum dia bloqueado — o cliente pode escolher qualquer data a partir de amanhã.</p>
         {% endif %}
-        <p class="text-xs text-ink-soft mt-3">Dias bloqueados ficam indisponíveis no calendrier do cliente no checkout (entrega/retirada).</p>
+        <p class="text-xs text-ink-soft mt-3">Dias bloqueados ficam indisponíveis no calendrier do cliente no checkout (entrega/retirada). Pedidos já feitos para a data continuam válidos — o bloqueio só trava <b>novos</b> pedidos. Para desfazer (rollback), use o botão <b>✓ desbloquear</b> de cada dia.</p>
       </div>
     </section>
 

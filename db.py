@@ -476,6 +476,13 @@ def data_bloqueada(data: str) -> bool:
     return bool(query("SELECT 1 FROM bloqueios WHERE data = ?", (data,), um=True))
 
 
+def contar_pedidos_data(data: str) -> int:
+    """Pedidos (nao cancelados) com ENTREGA marcada para a data YYYY-MM-DD."""
+    r = query("SELECT COUNT(*) AS n FROM pedidos "
+              "WHERE data_entrega = ? AND status != 'cancelado'", (data,), um=True)
+    return int(r["n"]) if r else 0
+
+
 # ---------- log de avisos WhatsApp ----------
 
 def registrar_aviso(pedido_codigo: str, status: str, canal: str) -> None:
