@@ -209,6 +209,23 @@
         <p class="text-sm text-ink-soft">Nenhum dia bloqueado — o cliente pode escolher qualquer data a partir de amanhã.</p>
         {% endif %}
         <p class="text-xs text-ink-soft mt-3">Dias bloqueados ficam indisponíveis no calendrier do cliente no checkout (entrega/retirada). Pedidos já feitos para a data continuam válidos — o bloqueio só trava <b>novos</b> pedidos. Para desfazer (rollback), use o botão <b>✓ desbloquear</b> de cada dia.</p>
+
+        {% if bloqueios_passados %}
+        <div class="mt-5 border-t border-black/5 pt-4">
+          <p class="font-bold text-sm mb-2">📜 Dias bloqueados que já passaram (histórico — somem do calendário de entrega automaticamente)</p>
+          <div class="flex flex-wrap gap-2">
+            {% for b in bloqueios_passados %}
+            <span class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-full bg-black/5 text-ink-soft line-through">
+              🚫 {{ b.data|br_data }}
+              {% if b.pedidos %}<span class="text-xs bg-black/10 rounded-full px-2 py-0.5 font-bold not-italic" title="Pedidos com entrega nessa data">🧾 {{ b.pedidos }}</span>{% endif %}
+              <form method="post" action="/admin/bloqueios/{{ b.data }}/remover" onsubmit="return confirm('Apagar {{ b.data|br_data }} do histórico de bloqueios?');">
+                <button title="Apagar do histórico" class="text-xs text-red-600 hover:text-red-800 font-black not-italic">✕</button>
+              </form>
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
       </div>
     </section>
 

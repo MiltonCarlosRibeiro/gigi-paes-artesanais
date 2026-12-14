@@ -255,8 +255,11 @@ def api_cidades():
 
 @app.get("/api/bloqueios")
 def api_bloqueios():
-    """Datas (YYYY-MM-DD) que a loja NAO atende — o front desabilita no calendario."""
-    return {"bloqueios": db.listar_bloqueios()}
+    """Datas (YYYY-MM-DD) que a loja NAO atende — o front desabilita no calendario.
+    Só as de hoje em diante: dias bloqueados que ja passaram nao aparecem mais
+    no calendario de entrega (ficam so no historico do admin)."""
+    hoje = agora_br().strftime("%Y-%m-%d")
+    return {"bloqueios": db.listar_bloqueios_ativos(hoje)}
 
 
 @app.get("/api/cep/{cep}")
@@ -821,9 +824,14 @@ def admin_pedidos(request: Request, q: str = ""):
     produtos = db.listar_produtos(ativos_apenas=False)
 
     ctx = context_base(request)
+    # bloqueios ativos (hoje/futuro) ficam nos chips com rollback; os que ja passaram
+    # vao so para a lista de historico — somem do calendario automaticamente
+    _todos_bloq = db.listar_bloqueios()
+    _ativos = [b for b in _todos_bloq if b >= hoje_iso]
+    _passados = [b for b in _todos_bloq if b < hoje_iso]
     ctx.update({"pedidos": pedidos, "produtos": produtos, "cidades": db.listar_cidades(ativas_apenas=False),
-                "bloqueios": [{"data": b, "pedidos": db.contar_pedidos_data(b)}
-                              for b in db.listar_bloqueios()],
+                "bloqueios": [{"data": b, "pedidos": db.contar_pedidos_data(b)} for b in _ativos],
+                "bloqueios_passados": [{"data": b, "pedidos": db.contar_pedidos_data(b)} for b in _passados],
                 "q": q,
                 "hoje_iso": hoje_iso, "anos": db.anos_com_pedidos(),
                 "reset": request.query_params.get("reset", ""),

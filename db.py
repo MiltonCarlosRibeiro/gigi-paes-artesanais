@@ -463,6 +463,13 @@ def listar_bloqueios():
     return [r["data"] for r in query("SELECT data FROM bloqueios ORDER BY data")]
 
 
+def listar_bloqueios_ativos(hoje: str) -> list:
+    """Bloqueios de HOJE em diante (YYYY-MM-DD) — só esses importam pro calendario
+    de entrega; os que ja passaram vao para a lista de historico no admin."""
+    return [r["data"] for r in query(
+        "SELECT data FROM bloqueios WHERE data >= ? ORDER BY data", (hoje,))]
+
+
 def adicionar_bloqueio(data: str) -> None:
     if data:
         execute("INSERT OR IGNORE INTO bloqueios (data) VALUES (?)", (data,))
