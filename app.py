@@ -155,6 +155,30 @@ def so_digitos(s: str) -> str:
     return re.sub(r"\D", "", s or "")
 
 
+def _num_br(valor, default: float = 0.0):
+    """Form do admin aceita '12,00' ou '12.00' (e vazio = default).
+    Retorna float, ou None se o valor for invalido (nada de 422 cru)."""
+    if valor is None:
+        return default
+    s = str(valor).strip().replace("R$", "").replace(" ", "").replace("\u00a0", "")
+    if s.endswith("."):
+        s = s[:-1]
+    s = s.replace(",", ".")
+    if s in ("", "-", "+", "."):
+        return default
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _int_br(valor, default: int = 0):
+    n = _num_br(valor, None) if valor not in (None, "") else default
+    if n is None:
+        return None
+    return int(n)
+
+
 def mascara_whatsapp(s: str) -> str:
     """Formata para exibicao no padrao BR: (19) 9.8262-7086."""
     d = so_digitos(s)
@@ -1210,47 +1234,65 @@ def admin_produtos(request: Request):
     return templates.TemplateResponse("admin/produtos.html", ctx)
 
 
+def _erro_produto(msg: str):
+    return RedirectResponse(f"/admin/produtos?erro={urllib.parse.quote(msg)}", status_code=303)
+
+
 @app.post("/admin/produto/novo")
-async def admin_produto_novo(request: Request, nome: str = Form(...), descricao: str = Form(""),
-                              preco: float = Form(...), peso: str = Form(""), tag: str = Form(""),
-                              estoque: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1),
-                              selo: str = Form("")):
+async def admin_produto_novo(request: Request, nome: str = Form(""), descricao: str = Form(""),
+                              preco: str = Form(""), peso: str = Form(""), tag: str = Form(""),
+                              estoque: str = Form("0"), desconto: str = Form("0"), multiplo: str = Form("1"),
+                              selo: str = Form(""), ordem: str = Form("99")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
+    # numeros chegam como texto para aceitar vírgula (12,00) e campo vazio sem dar 422
+    p_preco = _num_br(preco, None)
+    p_desc = _num_br(desconto, 0.0)
+    p_est = _int_br(estoque, 0)
+    p_mult = _int_br(multiplo, 1)
+    p_ordem = _int_br(ordem, 99)
+    if not (nome or "").strip():
+        return _erro_produto("Informe o nome do produto. Nada foi salvo.")
+    if p_preco is None or p_desc is None or p_est is None or p_mult is None or p_ordem is None:
+        return _erro_produto("Valores inválidos: use números como 12,00 ou 12.00 (vírgula ou ponto). Nada foi salvo.")
+    if p_preco < 0 or p_desc < 0 or p_desc > p_preco:
+        return _erro_produto(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, p_preco):.2f}). Nada foi salvo.")
     try:
-        preco, desconto = float(preco or 0), float(desconto or 0)
-    except (TypeError, ValueError):
-        preco, desconto = -1.0, -1.0
-    if preco < 0 or desconto < 0 or desconto > preco:
-        msg = urllib.parse.quote(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, preco):.2f}). Nada foi salvo.")
-        return RedirectResponse(f"/admin/produtos?erro={msg}", status_code=303)
-    slug = db.criar_produto({"nome": nome, "descricao": descricao, "preco": preco,
-                             "peso": peso, "tag": tag, "estoque": estoque, "desconto": desconto,
-                             "multiplo": multiplo, "selo": selo})
-    _gerar_card(slug, nome, tag)  # card nasce com imagem (nao depende do botao regerar)
+        slug = db.criar_produto({"nome": nome.strip(), "descricao": descricao, "preco": p_preco,
+                                 "peso": peso, "tag": tag, "estoque": p_est, "ordem": p_ordem,
+                                 "desconto": p_desc, "multiplo": p_mult, "selo": selo})
+    except Exception as e:
+        print(f"[produto] erro ao criar {nome!r}: {e}")
+        return _erro_produto("Não foi possível salvar o produto (dados inválidos ou duplicados). Nada foi salvo.")
+    _gerar_card(slug, nome.strip(), tag)  # card nasce com imagem (nao depende do botao regerar)
     return RedirectResponse("/admin/produtos")
 
 
 @app.post("/admin/produto/{slug}/editar")
-async def admin_produto_editar(request: Request, slug: str, nome: str = Form(...),
-                               descricao: str = Form(""), preco: float = Form(...),
-                               peso: str = Form(""), tag: str = Form(""), estoque: int = Form(0),
-                               ordem: int = Form(0), desconto: float = Form(0), multiplo: int = Form(1),
+async def admin_produto_editar(request: Request, slug: str, nome: str = Form(""),
+                               descricao: str = Form(""), preco: str = Form(""),
+                               peso: str = Form(""), tag: str = Form(""), estoque: str = Form("0"),
+                               ordem: str = Form("0"), desconto: str = Form("0"), multiplo: str = Form("1"),
                                selo: str = Form("")):
     if not admin_logado(request):
         return RedirectResponse("/admin")
-    try:
-        preco, desconto = float(preco or 0), float(desconto or 0)
-    except (TypeError, ValueError):
-        preco, desconto = -1.0, -1.0
-    if preco < 0 or desconto < 0 or desconto > preco:
-        msg = urllib.parse.quote(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, preco):.2f}). Nada foi salvo.")
-        return RedirectResponse(f"/admin/produtos?erro={msg}", status_code=303)
+    # numeros chegam como texto para aceitar vírgula (12,00) e campo vazio sem dar 422
+    p_preco = _num_br(preco, None)
+    p_desc = _num_br(desconto, 0.0)
+    p_est = _int_br(estoque, 0)
+    p_ordem = _int_br(ordem, 0)
+    p_mult = _int_br(multiplo, 1)
+    if not (nome or "").strip():
+        return _erro_produto("Informe o nome do produto. Nada foi salvo.")
+    if p_preco is None or p_desc is None or p_est is None or p_ordem is None or p_mult is None:
+        return _erro_produto("Valores inválidos: use números como 12,00 ou 12.00 (vírgula ou ponto). Nada foi salvo.")
+    if p_preco < 0 or p_desc < 0 or p_desc > p_preco:
+        return _erro_produto(f"Valores inválidos: o desconto deve ficar entre R$ 0,00 e o preço do produto (R$ {max(0.0, p_preco):.2f}). Nada foi salvo.")
     # visibilidade (ativo) NAO e alterada aqui: quem controla e o save em lote na lista
-    db.atualizar_produto(slug, {"nome": nome, "descricao": descricao, "preco": preco,
-                                "peso": peso, "tag": tag, "estoque": estoque, "ordem": ordem,
-                                "desconto": desconto, "multiplo": multiplo, "selo": selo})
-    _gerar_card(slug, nome, tag)  # nome mudou? a imagem do card acompanha
+    db.atualizar_produto(slug, {"nome": nome.strip(), "descricao": descricao, "preco": p_preco,
+                                "peso": peso, "tag": tag, "estoque": p_est, "ordem": p_ordem,
+                                "desconto": p_desc, "multiplo": p_mult, "selo": selo})
+    _gerar_card(slug, nome.strip(), tag)  # nome mudou? a imagem do card acompanha
     return RedirectResponse("/admin/produtos")
 
 
@@ -1364,6 +1406,68 @@ def admin_produto_deletar(request: Request, slug: str):
     return RedirectResponse("/admin/produtos")
 
 
+def _foto_para_github(slug: str, caminho: Path) -> None:
+    """Best-effort: publica fotos_produtos/{slug}.jpg no GitHub para a foto persistir
+    (no Render o disco é efêmero e some no redeploy). Nunca derruba o upload local.
+
+    - Com GITHUB_TOKEN + GITHUB_REPO (ex: "usuario/repo") no .env: usa a API de
+      conteúdo do GitHub (branch GITHUB_BRANCH, padrão main).
+    - Sem token: tenta git add/commit/push local (funciona no dev com remote
+      configurado; no Render falha em silêncio).
+    """
+    try:
+        dados = caminho.read_bytes()
+    except Exception:
+        return
+    path = f"fotos_produtos/{slug}.jpg"
+    repo = os.getenv("GITHUB_REPO", "").strip()
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    branch = (os.getenv("GITHUB_BRANCH", "main") or "main").strip()
+    if token and repo:
+        try:
+            import base64
+            api = f"https://api.github.com/repos/{repo}/contents/{path}"
+            headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                       "User-Agent": "gigi-app", "X-GitHub-Api-Version": "2022-11-28"}
+            sha = None
+            try:
+                req = urllib.request.Request(f"{api}?ref={urllib.parse.quote(branch)}", headers=headers)
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    sha = json.loads(r.read().decode("utf-8")).get("sha")
+            except Exception:
+                sha = None  # arquivo ainda nao existe no repo
+            body = {"message": f"foto: {slug}.jpg (admin)", "branch": branch,
+                    "content": base64.b64encode(dados).decode("ascii")}
+            if sha:
+                body["sha"] = sha
+            req = urllib.request.Request(api, data=json.dumps(body).encode("utf-8"),
+                                         headers={**headers, "Content-Type": "application/json"}, method="PUT")
+            with urllib.request.urlopen(req, timeout=30) as r:
+                r.read()
+            print(f"[foto] {path} enviado ao GitHub ({repo}@{branch})")
+        except Exception as e:
+            print(f"[foto] falhou ao enviar {path} pela API do GitHub: {e}")
+        return
+    # fallback: git local (dev). No Render nao há credencial de push -> falha em silêncio.
+    if not (BASE_DIR / ".git").exists():
+        return
+    try:
+        import subprocess
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        r = subprocess.run(["git", "add", "--", path], cwd=BASE_DIR, capture_output=True, timeout=20, env=env)
+        if r.returncode != 0:
+            return
+        r = subprocess.run(["git", "commit", "-m", f"foto: {slug}.jpg (admin)", "--", path],
+                           cwd=BASE_DIR, capture_output=True, timeout=20, env=env)
+        if r.returncode != 0:
+            return  # nada novo para commitar
+        subprocess.run(["git", "push", "origin", f"HEAD:{branch}"],
+                       cwd=BASE_DIR, capture_output=True, timeout=40, env=env)
+        print(f"[foto] {path} commitado e enviado via git ({branch})")
+    except Exception as e:
+        print(f"[foto] git local nao enviou {path}: {e}")
+
+
 @app.post("/admin/produto/{slug}/foto")
 async def admin_produto_foto(request: Request, slug: str, foto: UploadFile = File(...)):
     if not admin_logado(request):
@@ -1372,7 +1476,9 @@ async def admin_produto_foto(request: Request, slug: str, foto: UploadFile = Fil
     import io
     dados = await foto.read()
     img = Image.open(io.BytesIO(dados)).convert("RGB")
-    img.save(BASE_DIR / "fotos_produtos" / f"{slug}.jpg", quality=88)
+    caminho = BASE_DIR / "fotos_produtos" / f"{slug}.jpg"
+    img.save(caminho, quality=88)
+    _foto_para_github(slug, caminho)  # persiste no GitHub (sobrevive ao redeploy no Render)
     return RedirectResponse("/admin/produtos")
 
 

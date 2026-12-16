@@ -31,7 +31,14 @@ PRODUTOS = [
         "slug": "rosca-hungara",
         "nome": "Rosca Húngara",
         "descricao": "Rosca doce macia, com toque de baunilha e raspas de limão. Feita à mão, como a receita húngara da família.",
-        "preco": 4.00, "peso": "60g bandeja com 6 und ≈ 360g", "tag": "Bandeja com 6 un", "estoque": 40, "ordem": 4, "multiplo": 6,
+        "preco": 6.00, "peso": "60g bandeja com 6 und ≈ 360g", "tag": "Bandeja com 6 un", "estoque": 40, "ordem": 4, "multiplo": 6,
+    },
+    {
+        # card economico: copia da rosca hungara em bandeja de 2 un (2 x R$ 6,00 = R$ 12,00)
+        "slug": "rosca-hungara-economica",
+        "nome": "Rosca Húngara Econômica",
+        "descricao": "Rosca doce macia, com toque de baunilha e raspas de limão. Feita à mão, como a receita húngara da família.",
+        "preco": 6.00, "peso": "60g bandeja com 2 und ≈ 120g", "tag": "Bandeja com 2 un", "estoque": 40, "ordem": 5, "multiplo": 2,
     },
 ]
 

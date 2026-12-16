@@ -48,6 +48,7 @@
         <input name="peso" placeholder="Peso (ex: 500g)" title="Peso/aproximação mostrado no balão do botão info (i) do card. Ex: 500g ou bandeja de 8 und ≈ 0,120g" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="tag" placeholder="Tag (ex: Novo)" title="Etiqueta dourada no topo da foto. Vazio = sem etiqueta" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="estoque" type="number" min="0" value="0" placeholder="Estoque" title="Estoque em UNIDADES. Produto em lote (ex: bandeja de 8): informe o total de unidades, não de bandejas" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
+        <input name="ordem" type="number" min="0" value="99" placeholder="Ordem (menor = 1º)" title="Ordem de exibição no site (menor aparece primeiro). Padrão 99 = entra por último" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="multiplo" type="number" min="1" value="1" placeholder="Lote mín. (1 = qq qtd)" title="Venda em lote: só aceita quantidades múltiplas deste número. Ex: 8 = vende 8, 16, 24...; 1 = vende qualquer quantidade" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <input name="selo" placeholder="Selo (ex: a unidade)" title="Texto do selo verde acima do preço no card. Ex: a unidade, bandeja de 8 un. Vazio = o site escolhe: 'bandeja de N un' (com lote) ou 'a unidade'" class="rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#234E36]">
         <button class="bg-[#234E36] text-white font-bold py-2.5 rounded-xl hover:bg-[#1A3A29]">Criar</button>
@@ -105,7 +106,7 @@
               <p class="text-sm font-bold mb-3">📷 Trocar foto do card</p>
               <input type="file" name="foto" accept="image/*" required class="text-sm mb-3 block w-full">
               <button class="bg-[#B4432F] text-white font-bold py-2.5 px-5 rounded-xl hover:bg-[#9c3826] text-sm">Enviar foto</button>
-              <p class="text-xs text-ink-soft mt-2">Salva como fotos_produtos/{{ p.slug }}.jpg e o site usa na hora.</p>
+              <p class="text-xs text-ink-soft mt-2">Salva como fotos_produtos/{{ p.slug }}.jpg, envia para o GitHub (GITHUB_TOKEN/GITHUB_REPO no .env) e o site usa na hora.</p>
             </form>
           </div>
         </details>

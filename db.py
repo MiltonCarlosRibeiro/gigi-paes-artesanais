@@ -186,6 +186,14 @@ def _migrar(conn) -> None:
         # rosca hungara vende so em bandeja de 6 un (multiplos de 6): 4 -> 6 em bancos ja existentes
         conn.execute("UPDATE produtos SET multiplo=6 WHERE slug='rosca-hungara' AND multiplo IN (1, 4)")
         conn.execute("UPDATE produtos SET peso='60g bandeja com 6 und ≈ 360g' WHERE slug='rosca-hungara' AND peso LIKE '%bandeja com 4 und%'")
+        # preco da rosca: R$ 6,00/un -> bandeja de 6 un = R$ 36,00 (antes R$ 4,00/un)
+        conn.execute("UPDATE produtos SET preco=6.0 WHERE slug='rosca-hungara' AND preco=4.0")
+        # card economico (bandeja de 2 un = R$ 12,00) entra no catalogo padrao de bancos ja existentes
+        conn.execute(
+            """INSERT OR IGNORE INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo,selo)
+               VALUES ('rosca-hungara-economica','Rosca Húngara Econômica',
+                       'Rosca doce macia, com toque de baunilha e raspas de limão. Feita à mão, como a receita húngara da família.',
+                       6.0,'60g bandeja com 2 und ≈ 120g','Bandeja com 2 un',40,1,5,0,2,'')""")
     except Exception:
         pass
 
@@ -305,7 +313,12 @@ def slugify(texto: str) -> str:
 
 
 def criar_produto(p: dict) -> str:
-    slug = p.get("slug") or slugify(p["nome"])
+    base = p.get("slug") or slugify(p["nome"])
+    # slug precisa ser unico: se ja existe (ex: criar uma copia do card), sufixa -2, -3...
+    slug, i = base, 2
+    while query("SELECT 1 FROM produtos WHERE slug = ?", (slug,), um=True):
+        slug = f"{base}-{i}"
+        i += 1
     execute(
         """INSERT INTO produtos (slug,nome,descricao,preco,peso,tag,estoque,ativo,ordem,desconto,multiplo,selo)
            VALUES (?,?,?,?,?,?,?,1,?,?,?,?)""",

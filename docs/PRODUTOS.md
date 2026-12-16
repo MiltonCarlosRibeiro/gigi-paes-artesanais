@@ -42,9 +42,12 @@ preco_efetivo = max(0, preco − desconto)          # por unidade
 bandeja       = preco_efetivo × multiplo          # se multiplo > 1
 ```
 
-Exemplo (rosca húngara): `preco = R$ 4,00`, `desconto = R$ 1,00`, `multiplo = 6`
-→ unidade a R$ 3,00 → **bandeja de 6 un a R$ 18,00** (card mostra "De R$ 24,00" riscado
+Exemplo (rosca húngara): `preco = R$ 6,00`, `desconto = R$ 1,00`, `multiplo = 6`
+→ unidade a R$ 5,00 → **bandeja de 6 un a R$ 30,00** (card mostra "De R$ 36,00" riscado
 + chip "-R$ 6,00" = desconto × 6).
+
+A **Rosca Húngara Econômica** (`rosca-hungara-economica`) é a mesma rosca em bandeja
+de 2 un: `preco = R$ 6,00`, `multiplo = 2` → card mostra **R$ 12,00**.
 
 ### Onde o desconto aparece (sempre com o mesmo valor)
 - **Card (vitrine):** preço grande = `preco_efetivo × multiplo` (lote) ou `preco_efetivo`
