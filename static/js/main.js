@@ -54,7 +54,7 @@ document.addEventListener('alpine:init', () => {
       const mult = Math.max(1, parseInt(it.multiplo) || 1);
       return Math.floor(e / mult);
     },
-    totalItens() { return this.itens.reduce((s, i) => s + i.qtd * (parseInt(i.multiplo) || 1), 0); },  // badge em UNIDADES (o que o cliente selecionou), nao em bandejas
+    totalItens() { return this.itens.reduce((s, i) => s + i.qtd, 0); },  // badge em bandejas/itens adicionados — igual ao stepper do carrinho (bandeja de 2 un mostra "1", nao "2")
     total() { return this.itens.reduce((s, i) => s + i.preco * i.qtd, 0); },
     limpar() { this.itens = []; this._salvar(); localStorage.removeItem('gigi_cart'); }
   });
