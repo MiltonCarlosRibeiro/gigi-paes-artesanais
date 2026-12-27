@@ -25,8 +25,9 @@
 
   <main class="max-w-3xl mx-auto px-5 py-8 space-y-6">
     <div>
-      <h2 class="fd font-black text-3xl mb-2">🌴🛠️ Modo do Site</h2>
+      <h2 class="fd font-black text-3xl mb-2">🎅🛠️ Modo do Site</h2>
       <p class="text-xs text-[#6b6156]">Aqui você <b>bloqueia o acesso à plataforma</b>: com o recesso ou a manutenção ativo, todo visitante do site vê apenas a tela de aviso (home, cardápio, checkout e pedidos ficam indisponíveis). O admin continua funcionando normalmente.</p>
+      <p class="text-xs text-[#6b6156] mt-1">💡 <b>Ao salvar com um modo ativo, você é levado direto para a tela de aviso</b> (como o cliente vê) em vez de voltar para cá. Para voltar ao admin, acesse <b>/admin</b>.</p>
     </div>
 
     {% if salvo == '1' %}
@@ -35,10 +36,10 @@
 
     <!-- Status atual -->
     <div class="rounded-2xl p-5 shadow-sm flex items-center gap-4 {% if modo_atual == 'recesso' %}bg-amber-100 ring-2 ring-amber-400{% elif modo_atual == 'manutencao' %}bg-blue-100 ring-2 ring-blue-400{% else %}bg-white{% endif %}">
-      <span class="text-3xl">{% if modo_atual == 'recesso' %}🌴{% elif modo_atual == 'manutencao' %}🛠️{% else %}✅{% endif %}</span>
+      <span class="text-3xl">{% if modo_atual == 'recesso' %}🎅{% elif modo_atual == 'manutencao' %}🛠️{% else %}✅{% endif %}</span>
       <div>
         <p class="font-bold">
-          {% if modo_atual == 'recesso' %}Site em RECESSO — visitantes veem a tela de aviso
+          {% if modo_atual == 'recesso' %}Site em RECESSO DE NATAL — visitantes veem a tela de aviso
           {% elif modo_atual == 'manutencao' %}Site em MANUTENÇÃO — visitantes veem a tela de aviso
           {% else %}Site no ar — visitantes navegam normalmente{% endif %}
         </p>
@@ -61,7 +62,7 @@
           </label>
           <label class="cursor-pointer">
             <input type="radio" name="modo" value="recesso" class="peer sr-only" {% if modo_atual == 'recesso' %}checked{% endif %} onchange="alternarPaineis()">
-            <span class="block text-center px-4 py-3 rounded-xl border border-black/15 peer-checked:bg-[#B4432F] peer-checked:text-white peer-checked:border-[#B4432F] transition-colors">🌴 Recesso<br><span class="text-xs font-normal opacity-80">férias / fim de ano</span></span>
+            <span class="block text-center px-4 py-3 rounded-xl border border-black/15 peer-checked:bg-[#B4432F] peer-checked:text-white peer-checked:border-[#B4432F] transition-colors">🎅 Recesso de Natal<br><span class="text-xs font-normal opacity-80">fim de ano / férias</span></span>
           </label>
           <label class="cursor-pointer">
             <input type="radio" name="modo" value="manutencao" class="peer sr-only" {% if modo_atual == 'manutencao' %}checked{% endif %} onchange="alternarPaineis()">
@@ -72,7 +73,7 @@
 
       <!-- Painel RECESSO -->
       <div id="painel-recesso" class="space-y-5 border-t border-black/5 pt-5">
-        <p class="fd font-black text-xl">🌴 Tela de Recesso</p>
+        <p class="fd font-black text-xl">🎅 Tela de Recesso de Natal</p>
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-bold mb-1.5">Início do recesso</label>

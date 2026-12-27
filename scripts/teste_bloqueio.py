@@ -26,12 +26,13 @@ def req(path, method="GET", dados=None, seguir=False):
     r = urllib.request.Request(BASE + path, data=data, method=method)
     try:
         resp = opener.open(r)
-        return resp.status, resp.read().decode("utf-8", "ignore"), dict(resp.headers)
+        return resp.status, resp.read().decode("utf-8", "ignore"), {k.lower(): v for k, v in resp.headers.items()}
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "ignore")
-        if seguir and e.code in (301, 302, 303, 307) and "Location" in e.headers:
-            return req(e.headers["Location"], "GET", None, seguir)
-        return e.code, body, dict(e.headers)
+        hdrs = {k.lower(): v for k, v in e.headers.items()}
+        if seguir and e.code in (301, 302, 303, 307) and "location" in hdrs:
+            return req(hdrs["location"], "GET", None, seguir)
+        return e.code, body, hdrs
 
 # senha do .env
 senha = [l.split("=", 1)[1].strip() for l in open(".env", encoding="utf-8") if l.startswith("ADMIN_SENHA=")][0]
@@ -59,14 +60,17 @@ st, _, h = req("/admin/site/modo", "POST", {
     "recesso_motivo": "Recesso de fim de ano da família GIGI! 🎄✨",
 })
 check("POST modo=recesso -> 303", st == 303, f"status={st}")
+check("salvar com modo ativo abre a PÁGINA BLOQUEADA (Location /)", h.get("location") == "/", f"Location={h.get('location')}")
 
-print("== 5. vitrine bloqueada (recesso) ==")
+print("== 5. vitrine bloqueada (recesso de Natal) ==")
 st, body, _ = req("/")
 check("GET / -> 503", st == 503, f"status={st}")
-check("tela mostra 'Estamos de Recesso'", "Estamos de Recesso" in body)
+check("tela mostra 'Estamos de Recesso de Natal'", "Estamos de Recesso de Natal" in body)
+check("tela mostra ícone do Papai Noel", "🎅" in body)
 check("tela mostra período dd/mm/yyyy", "do dia 24/12/2026 à 06/01/2027" in body)
 check("motivo customizado UTF-8 integro", "Recesso de fim de ano da família GIGI! 🎄✨" in body)
 check("gratidão padrão com emoji", "Obrigado por um ano incrível! 🥖💚" in body)
+check("gratidão padrão com Feliz Natal", "Feliz Natal e um Ano Novo" in body)
 check("motivação padrão próximo ano", "próximo ano venha repleto de saúde" in body)
 for p in ("/checkout", "/nossa-historia", "/acompanhar/GIGI-TESTE"):
     st, _, _ = req(p)
@@ -88,7 +92,7 @@ check("GET /static/css/style.css -> 200", st == 200, f"status={st}")
 st, body, _ = req("/admin/pedidos")
 check("GET /admin/pedidos logado -> 200", st == 200, f"status={st}")
 st, body, _ = req("/admin/site")
-check("GET /admin/site logado -> 200 com status recesso", st == 200 and "Site em RECESSO" in body, f"status={st}")
+check("GET /admin/site logado -> 200 com status recesso", st == 200 and "Site em RECESSO DE NATAL" in body, f"status={st}")
 
 print("== 8. anonimo nao consegue alterar ==")
 opener2 = urllib.request.build_opener(NoRedirect)
@@ -103,8 +107,9 @@ st, body, _ = req("/")
 check("modo continua recesso (anonimo nao alterou)", st == 503, f"status={st}")
 
 print("== 9. troca para MANUTENÇÃO ==")
-st, _, _ = req("/admin/site/modo", "POST", {"modo": "manutencao", "manutencao_mensagem": "Trocaremos de servidor. Voltamos já! 🚀"})
+st, _, h = req("/admin/site/modo", "POST", {"modo": "manutencao", "manutencao_mensagem": "Trocaremos de servidor. Voltamos já! 🚀"})
 check("POST modo=manutencao -> 303", st == 303, f"status={st}")
+check("salvar manutenção também abre a PÁGINA BLOQUEADA (Location /)", h.get("location") == "/", f"Location={h.get('location')}")
 st, body, _ = req("/")
 check("GET / -> 503", st == 503, f"status={st}")
 check("tela mostra 'Estamos em Manutenção'", "Estamos em Manutenção" in body)
@@ -113,8 +118,9 @@ check("frase motivante padrão", "A boa massa precisa de tempo para fermentar" i
 check("NAO mostra tela de recesso", "Estamos de Recesso" not in body)
 
 print("== 10. volta ao normal (modo=0) ==")
-st, _, _ = req("/admin/site/modo", "POST", {"modo": "0"})
+st, _, h = req("/admin/site/modo", "POST", {"modo": "0"})
 check("POST modo=0 -> 303", st == 303, f"status={st}")
+check("salvar com site no ar VOLTA ao admin (Location /admin/site?salvo=1)", h.get("location") == "/admin/site?salvo=1", f"Location={h.get('location')}")
 st, body, _ = req("/")
 check("GET / -> 200 (site no ar)", st == 200 and "Estamos de Recesso" not in body and "Manutenção" not in body, f"status={st}")
 st, body, _ = req("/api/produtos")
@@ -127,7 +133,7 @@ st, _, _ = req("/admin/site/modo", "POST", {"modo": "recesso", "recesso_data_ini
 st, body, _ = req("/")
 check("GET / -> 503", st == 503, f"status={st}")
 check("período NAO aparece sem datas", "do dia" not in body)
-check("motivo vazio -> padrão", "Tiramos merecidas férias" in body)
+check("motivo vazio -> padrão de Natal", "Papai Noel chegou mais cedo" in body)
 req("/admin/site/modo", "POST", {"modo": "0"})
 
 print()

@@ -203,10 +203,12 @@ def endereco_completo(pedido: dict) -> str:
 # pedido) passa a exibir a tela de aviso. Admin, /static e /api/health seguem livres.
 MODOS_BLOQUEIO = ("recesso", "manutencao")
 
-RECESSO_MOTIVO_PADRAO = ("Tiramos merecidas férias para recarregar as energias e voltar "
-                         "com a fornada ainda mais quentinha! 🌴🔥")
-RECESSO_GRATIDAO_PADRAO = ("Obrigado por um ano incrível! 🥖💚 Cada pão que saiu do nosso "
-                           "forno levou um pedacinho do carinho de vocês.")
+RECESSO_MOTIVO_PADRAO = ("O Papai Noel chegou mais cedo por aqui! 🎅🎄 A GIGI entrou em recesso "
+                         "de fim de ano para recarregar as energias e voltar com a fornada "
+                         "ainda mais quentinha!")
+RECESSO_GRATIDAO_PADRAO = ("Obrigado por um ano incrível! 🥖💚 Cada pão que saiu do nosso forno "
+                           "levou um pedacinho do carinho de vocês. Feliz Natal e um Ano Novo "
+                           "ainda mais delicioso! 🎄✨")
 RECESSO_MOTIVACAO_PADRAO = ("Que o próximo ano venha repleto de saúde, paz e muitas mesas "
                             "compartilhadas. Conte sempre com a gente! ✨🎉🥖")
 MANUTENCAO_MSG_PADRAO = ("Nosso site está em manutenção para atendê-lo ainda melhor. "
@@ -246,7 +248,7 @@ async def bloqueo_site(request: Request, call_next):
     if not bloqueio["ativo"]:
         return await call_next(request)
     if path.startswith("/api/"):
-        msg = ("Estamos de recesso no momento. Voltamos em breve! 🌴"
+        msg = ("Estamos de recesso de Natal no momento. Voltamos em breve! 🎅"
                if bloqueio["modo"] == "recesso" else
                "Estamos em manutenção no momento. Voltamos em instantes! 🛠️")
         return JSONResponse({"erro": msg}, status_code=503)
@@ -1620,6 +1622,12 @@ def admin_site_modo(request: Request, modo: str = Form("0"),
     db.set_config("recesso_motivacao", recesso_motivacao.strip())
     db.set_config("manutencao_mensagem", manutencao_mensagem.strip())
     db.set_config("manutencao_motivacao", manutencao_motivacao.strip())
+    # Com um modo de bloqueio ativo, o salvar NÃO volta ao admin: abre direto a
+    # TELA DE AVISO ("/" cai no middleware de bloqueio) — o dono já confere como
+    # o cliente vê. Para voltar ao admin, é só acessar /admin. Site no ar (0)
+    # volta para o card com a confirmação de salvo.
+    if modo in MODOS_BLOQUEIO:
+        return RedirectResponse("/", status_code=303)
     return RedirectResponse("/admin/site?salvo=1", status_code=303)
 
 

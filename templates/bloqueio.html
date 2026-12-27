@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% if bloqueio.modo == 'recesso' %}Estamos de Recesso 🌴{% else %}Em Manutenção 🛠️{% endif %} — GIGI Pães Artesanais</title>
+  <title>{% if bloqueio.modo == 'recesso' %}Recesso de Natal 🎅{% else %}Em Manutenção 🛠️{% endif %} — GIGI Pães Artesanais</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,9 +38,9 @@
     </p>
 
     {% if bloqueio.modo == 'recesso' %}
-    <!-- ===== MODO RECESSO ===== -->
-    <p class="text-6xl" role="img" aria-label="praia">🌴</p>
-    <h1 class="font-display font-black text-4xl sm:text-5xl text-italia-verde">Estamos de Recesso</h1>
+    <!-- ===== MODO RECESSO DE NATAL ===== -->
+    <p class="text-6xl" role="img" aria-label="Papai Noel">🎅</p>
+    <h1 class="font-display font-black text-4xl sm:text-5xl text-italia-verde">Estamos de Recesso de Natal</h1>
 
     {% if bloqueio.data_inicio and bloqueio.data_fim %}
     <p class="inline-block bg-italia-ouro/15 text-[#7a5f10] font-bold px-5 py-2.5 rounded-full text-sm sm:text-base">
