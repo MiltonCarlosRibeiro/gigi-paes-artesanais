@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modo do Site — GIGI Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Outfit',sans-serif}.fd{font-family:'Fraunces',serif}</style>
+</head>
+<body class="bg-[#FAF6EF] text-[#2B2118] min-h-screen">
+  <header class="bg-[#FAF6EF]/95 backdrop-blur border-b border-[#2B2118]/10 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/logo-simbolo.svg" class="w-9 h-9">
+        <div><p class="fd font-black text-xl leading-none">GIGI</p><p class="text-[10px] tracking-[0.3em] text-[#6b6156]">MODO DO SITE</p></div>
+      </div>
+      <div class="flex gap-3 text-sm">
+        <a href="/admin/pedidos" class="hover:underline">Pedidos</a>
+        <a href="/admin/produtos" class="hover:underline">Produtos</a>
+        <a href="/" target="_blank" class="hover:underline">Ver site</a>
+        <a href="/admin/logout" class="bg-[#2B2118]/5 hover:bg-[#2B2118]/10 px-4 py-2 rounded-full font-semibold">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-5 py-8 space-y-6">
+    <div>
+      <h2 class="fd font-black text-3xl mb-2">🌴🛠️ Modo do Site</h2>
+      <p class="text-xs text-[#6b6156]">Aqui você <b>bloqueia o acesso à plataforma</b>: com o recesso ou a manutenção ativo, todo visitante do site vê apenas a tela de aviso (home, cardápio, checkout e pedidos ficam indisponíveis). O admin continua funcionando normalmente.</p>
+    </div>
+
+    {% if salvo == '1' %}
+    <p class="text-sm font-bold text-green-800 bg-green-100 rounded-xl px-4 py-3">✅ Configuração salva! <a href="/" target="_blank" class="underline">Abra o site</a> para conferir a tela de aviso.</p>
+    {% endif %}
+
+    <!-- Status atual -->
+    <div class="rounded-2xl p-5 shadow-sm flex items-center gap-4 {% if modo_atual == 'recesso' %}bg-amber-100 ring-2 ring-amber-400{% elif modo_atual == 'manutencao' %}bg-blue-100 ring-2 ring-blue-400{% else %}bg-white{% endif %}">
+      <span class="text-3xl">{% if modo_atual == 'recesso' %}🌴{% elif modo_atual == 'manutencao' %}🛠️{% else %}✅{% endif %}</span>
+      <div>
+        <p class="font-bold">
+          {% if modo_atual == 'recesso' %}Site em RECESSO — visitantes veem a tela de aviso
+          {% elif modo_atual == 'manutencao' %}Site em MANUTENÇÃO — visitantes veem a tela de aviso
+          {% else %}Site no ar — visitantes navegam normalmente{% endif %}
+        </p>
+        {% if modo_atual == 'recesso' and cfg_data_inicio and cfg_data_fim %}
+        <p class="text-sm text-[#6b6156]">📅 do dia {{ cfg_data_inicio|br_data }} à {{ cfg_data_fim|br_data }}</p>
+        {% endif %}
+      </div>
+      <a href="/" target="_blank" class="ml-auto text-xs font-bold px-4 py-2 rounded-full border border-black/15 bg-white hover:border-[#234E36] hover:text-[#234E36] transition-colors whitespace-nowrap">👁️ Ver como o cliente vê</a>
+    </div>
+
+    <form method="post" action="/admin/site/modo" class="bg-white rounded-2xl p-6 shadow-sm space-y-6">
+
+      <!-- Modo -->
+      <div>
+        <label class="block text-sm font-bold mb-2">Qual tela o visitante deve ver?</label>
+        <div class="grid sm:grid-cols-3 gap-3 text-sm font-bold">
+          <label class="cursor-pointer">
+            <input type="radio" name="modo" value="0" class="peer sr-only" {% if modo_atual not in ('recesso','manutencao') %}checked{% endif %} onchange="alternarPaineis()">
+            <span class="block text-center px-4 py-3 rounded-xl border border-black/15 peer-checked:bg-[#234E36] peer-checked:text-white peer-checked:border-[#234E36] transition-colors">✅ Site no ar<br><span class="text-xs font-normal opacity-80">normal, sem bloqueio</span></span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="modo" value="recesso" class="peer sr-only" {% if modo_atual == 'recesso' %}checked{% endif %} onchange="alternarPaineis()">
+            <span class="block text-center px-4 py-3 rounded-xl border border-black/15 peer-checked:bg-[#B4432F] peer-checked:text-white peer-checked:border-[#B4432F] transition-colors">🌴 Recesso<br><span class="text-xs font-normal opacity-80">férias / fim de ano</span></span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="modo" value="manutencao" class="peer sr-only" {% if modo_atual == 'manutencao' %}checked{% endif %} onchange="alternarPaineis()">
+            <span class="block text-center px-4 py-3 rounded-xl border border-black/15 peer-checked:bg-[#B4432F] peer-checked:text-white peer-checked:border-[#B4432F] transition-colors">🛠️ Manutenção<br><span class="text-xs font-normal opacity-80">melhorias no site</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Painel RECESSO -->
+      <div id="painel-recesso" class="space-y-5 border-t border-black/5 pt-5">
+        <p class="fd font-black text-xl">🌴 Tela de Recesso</p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold mb-1.5">Início do recesso</label>
+            <input type="date" name="recesso_data_inicio" value="{{ cfg_data_inicio }}"
+                   class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1.5">Fim do recesso (voltamos em)</label>
+            <input type="date" name="recesso_data_fim" value="{{ cfg_data_fim }}"
+                   class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">
+          </div>
+        </div>
+        <p class="text-xs text-[#6b6156] -mt-2">A tela mostra: <b>“📅 do dia dd/mm/aaaa à dd/mm/aaaa”</b>. Deixe em branco para esconder o período.</p>
+
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Motivo do recesso</label>
+          <textarea name="recesso_motivo" rows="2" placeholder="{{ padrao_motivo }}"
+                    class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">{{ cfg_recesso_motivo }}</textarea>
+          <p class="text-xs text-[#6b6156] mt-1">Vazio = usa o padrão: “{{ padrao_motivo }}”</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Frase de gratidão 💚</label>
+          <textarea name="recesso_gratidao" rows="2" placeholder="{{ padrao_gratidao }}"
+                    class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">{{ cfg_recesso_gratidao }}</textarea>
+          <p class="text-xs text-[#6b6156] mt-1">Vazio = usa o padrão: “{{ padrao_gratidao }}”</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Frase de motivação para o próximo ano ✨</label>
+          <textarea name="recesso_motivacao" rows="2" placeholder="{{ padrao_motivacao }}"
+                    class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">{{ cfg_recesso_motivacao }}</textarea>
+          <p class="text-xs text-[#6b6156] mt-1">Vazio = usa o padrão: “{{ padrao_motivacao }}”</p>
+        </div>
+      </div>
+
+      <!-- Painel MANUTENÇÃO -->
+      <div id="painel-manutencao" class="space-y-5 border-t border-black/5 pt-5">
+        <p class="fd font-black text-xl">🛠️ Tela de Manutenção</p>
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Mensagem da manutenção</label>
+          <textarea name="manutencao_mensagem" rows="2" placeholder="{{ padrao_manutencao }}"
+                    class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">{{ cfg_manutencao_mensagem }}</textarea>
+          <p class="text-xs text-[#6b6156] mt-1">Vazio = usa o padrão: “{{ padrao_manutencao }}”</p>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1.5">Frase motivante 💪</label>
+          <textarea name="manutencao_motivacao" rows="2" placeholder="{{ padrao_manutencao_motivacao }}"
+                    class="w-full rounded-xl border border-black/15 px-4 py-2.5 text-sm outline-none focus:border-[#234E36]">{{ cfg_manutencao_motivacao }}</textarea>
+          <p class="text-xs text-[#6b6156] mt-1">Vazio = usa o padrão: “{{ padrao_manutencao_motivacao }}”</p>
+        </div>
+      </div>
+
+      <button class="bg-[#B4432F] text-white font-bold py-3 px-8 rounded-xl hover:bg-[#9c3826]">💾 Salvar modo do site</button>
+    </form>
+
+    <p class="text-xs text-[#6b6156]">⚠️ Com o bloqueio ativo, <b>nenhum novo pedido é aceito</b> (a API de pedidos também responde com aviso). Pedidos já feitos continuam no admin normalmente. Para voltar ao normal, selecione <b>✅ Site no ar</b> e salve.</p>
+  </main>
+
+  <script>
+    function alternarPaineis() {
+      const modo = document.querySelector('input[name="modo"]:checked')?.value || '0';
+      document.getElementById('painel-recesso').style.display = (modo === 'recesso') ? '' : 'none';
+      document.getElementById('painel-manutencao').style.display = (modo === 'manutencao') ? '' : 'none';
+    }
+    alternarPaineis();
+  </script>
+</body>
+</html>

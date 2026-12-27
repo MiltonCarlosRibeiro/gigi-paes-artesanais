@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if bloqueio.modo == 'recesso' %}Estamos de Recesso 🌴{% else %}Em Manutenção 🛠️{% endif %} — GIGI Pães Artesanais</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Outfit:wght@300..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: { DEFAULT: '#FAF6EF', deep: '#F3ECDF' },
+            ink: { DEFAULT: '#2B2118', soft: '#5C5044' },
+            italia: { verde: '#234E36', verdeesc: '#1A3A29', terracota: '#B4432F', ouro: '#C9A227' }
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Outfit', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-cream text-ink font-sans min-h-screen flex items-center justify-center px-5 py-14">
+  <div class="max-w-xl w-full text-center space-y-6">
+
+    <img src="/static/img/logo-simbolo.svg" alt="GIGI Pães Artesanais" class="w-20 h-20 mx-auto">
+    <p class="leading-none">
+      <span class="block font-display font-black text-2xl tracking-tight">GIGI</span>
+      <span class="block text-[10px] tracking-[0.35em] text-italia-verde font-semibold mt-1">PÃES ARTESANAIS</span>
+    </p>
+
+    {% if bloqueio.modo == 'recesso' %}
+    <!-- ===== MODO RECESSO ===== -->
+    <p class="text-6xl" role="img" aria-label="praia">🌴</p>
+    <h1 class="font-display font-black text-4xl sm:text-5xl text-italia-verde">Estamos de Recesso</h1>
+
+    {% if bloqueio.data_inicio and bloqueio.data_fim %}
+    <p class="inline-block bg-italia-ouro/15 text-[#7a5f10] font-bold px-5 py-2.5 rounded-full text-sm sm:text-base">
+      📅 do dia {{ bloqueio.data_inicio|br_data }} à {{ bloqueio.data_fim|br_data }}
+    </p>
+    {% endif %}
+
+    <p class="text-lg text-ink-soft">{{ bloqueio.motivo }}</p>
+
+    <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm space-y-4 text-left">
+      <p class="font-display text-xl font-bold text-italia-verde">💚 Uma mensagem de carinho</p>
+      <p class="text-ink-soft">{{ bloqueio.gratidao }}</p>
+      <p class="text-ink-soft">{{ bloqueio.motivacao }}</p>
+    </div>
+
+    {% else %}
+    <!-- ===== MODO MANUTENÇÃO ===== -->
+    <p class="text-6xl" role="img" aria-label="ferramentas">🛠️</p>
+    <h1 class="font-display font-black text-4xl sm:text-5xl text-italia-verde">Estamos em Manutenção</h1>
+
+    <p class="text-lg text-ink-soft">{{ bloqueio.msg_manutencao }}</p>
+
+    <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm text-left">
+      <p class="text-ink-soft">{{ bloqueio.motivacao_manutencao }}</p>
+    </div>
+    {% endif %}
+
+    {% if cfg.whatsapp %}
+    <p class="text-sm text-ink-soft">
+      Dúvidas ou pedido urgente?
+      <a href="https://wa.me/{{ cfg.whatsapp }}" target="_blank" class="text-italia-terracota font-bold hover:underline">Chame no WhatsApp 💬</a>
+    </p>
+    {% endif %}
+
+    <p class="text-xs text-ink-soft/70">© {{ agora.year }} GIGI Pães Artesanais · Feito à mão e com carinho 🥖</p>
+  </div>
+</body>
+</html>

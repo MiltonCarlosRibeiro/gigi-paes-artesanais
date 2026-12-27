@@ -198,6 +198,63 @@ def endereco_completo(pedido: dict) -> str:
     return ", ".join(p for p in partes if p)
 
 
+# ---------- modo bloqueio do site (recesso / manutenção) ----------
+# Ativado pelo admin em /admin/site: toda a vitrine (home, checkout, APIs de
+# pedido) passa a exibir a tela de aviso. Admin, /static e /api/health seguem livres.
+MODOS_BLOQUEIO = ("recesso", "manutencao")
+
+RECESSO_MOTIVO_PADRAO = ("Tiramos merecidas férias para recarregar as energias e voltar "
+                         "com a fornada ainda mais quentinha! 🌴🔥")
+RECESSO_GRATIDAO_PADRAO = ("Obrigado por um ano incrível! 🥖💚 Cada pão que saiu do nosso "
+                           "forno levou um pedacinho do carinho de vocês.")
+RECESSO_MOTIVACAO_PADRAO = ("Que o próximo ano venha repleto de saúde, paz e muitas mesas "
+                            "compartilhadas. Conte sempre com a gente! ✨🎉🥖")
+MANUTENCAO_MSG_PADRAO = ("Nosso site está em manutenção para atendê-lo ainda melhor. "
+                         "Voltamos em instantes! 🛠️")
+MANUTENCAO_MOTIVACAO_PADRAO = ("A boa massa precisa de tempo para fermentar — e um bom site "
+                               "também! 💪😊 Obrigado pela paciência.")
+
+
+def _dados_bloqueio() -> dict:
+    """Lê o modo de bloqueio configurado no admin (vazio/0 = site no ar).
+    Textos vazios caem nos padrões acima."""
+    modo = db.get_config("modo_bloqueio", "0")
+    if modo not in MODOS_BLOQUEIO:
+        return {"ativo": False, "modo": "0"}
+    return {
+        "ativo": True,
+        "modo": modo,
+        "data_inicio": db.get_config("recesso_data_inicio", ""),
+        "data_fim": db.get_config("recesso_data_fim", ""),
+        "motivo": db.get_config("recesso_motivo", "") or RECESSO_MOTIVO_PADRAO,
+        "gratidao": db.get_config("recesso_gratidao", "") or RECESSO_GRATIDAO_PADRAO,
+        "motivacao": db.get_config("recesso_motivacao", "") or RECESSO_MOTIVACAO_PADRAO,
+        "msg_manutencao": db.get_config("manutencao_mensagem", "") or MANUTENCAO_MSG_PADRAO,
+        "motivacao_manutencao": db.get_config("manutencao_motivacao", "") or MANUTENCAO_MOTIVACAO_PADRAO,
+    }
+
+
+@app.middleware("http")
+async def bloqueo_site(request: Request, call_next):
+    """Com o modo recesso/manutenção ativo, TODA a vitrine é bloqueada com a tela
+    de aviso (HTTP 503). Exceções: /admin, /static, /fotos, /midia e /api/health
+    (o UptimeRobot precisa do health para não abrir chamado). APIs devolvem JSON."""
+    path = request.url.path
+    if path.startswith(("/admin", "/static", "/fotos", "/midia", "/api/health")):
+        return await call_next(request)
+    bloqueio = _dados_bloqueio()
+    if not bloqueio["ativo"]:
+        return await call_next(request)
+    if path.startswith("/api/"):
+        msg = ("Estamos de recesso no momento. Voltamos em breve! 🌴"
+               if bloqueio["modo"] == "recesso" else
+               "Estamos em manutenção no momento. Voltamos em instantes! 🛠️")
+        return JSONResponse({"erro": msg}, status_code=503)
+    ctx = context_base(request)
+    ctx["bloqueio"] = bloqueio
+    return templates.TemplateResponse("bloqueio.html", ctx, status_code=503)
+
+
 def preco_efetivo(p: dict) -> float:
     """Preco com desconto aplicado (desconto em R$ abatido do preco)."""
     return round(max(0.0, float(p["preco"]) - float(p.get("desconto", 0) or 0)), 2)
@@ -1511,6 +1568,59 @@ def admin_config(request: Request, pix_tipo: str = Form("aleatoria"), pix_chave:
         db.set_config("whatsapp", so_digitos(whatsapp))
         os.environ["WHATSAPP_NUMERO"] = so_digitos(whatsapp)
     return RedirectResponse("/admin/pedidos")
+
+
+# ---------- admin: modo do site (recesso / manutenção) ----------
+@app.get("/admin/site", response_class=HTMLResponse)
+def admin_site(request: Request):
+    """Card de configuração do modo do site: no ar / recesso / manutenção.
+    Com recesso ou manutenção ativo, a vitrine inteira exibe a tela de aviso."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    ctx = context_base(request)
+    ctx.update({
+        "bloqueio": _dados_bloqueio(),
+        "modo_atual": db.get_config("modo_bloqueio", "0"),
+        "cfg_recesso_motivo": db.get_config("recesso_motivo", ""),
+        "cfg_recesso_gratidao": db.get_config("recesso_gratidao", ""),
+        "cfg_recesso_motivacao": db.get_config("recesso_motivacao", ""),
+        "cfg_data_inicio": db.get_config("recesso_data_inicio", ""),
+        "cfg_data_fim": db.get_config("recesso_data_fim", ""),
+        "cfg_manutencao_mensagem": db.get_config("manutencao_mensagem", ""),
+        "cfg_manutencao_motivacao": db.get_config("manutencao_motivacao", ""),
+        "padrao_motivo": RECESSO_MOTIVO_PADRAO,
+        "padrao_gratidao": RECESSO_GRATIDAO_PADRAO,
+        "padrao_motivacao": RECESSO_MOTIVACAO_PADRAO,
+        "padrao_manutencao": MANUTENCAO_MSG_PADRAO,
+        "padrao_manutencao_motivacao": MANUTENCAO_MOTIVACAO_PADRAO,
+        "salvo": request.query_params.get("salvo", ""),
+    })
+    return templates.TemplateResponse("admin/site.html", ctx)
+
+
+@app.post("/admin/site/modo")
+def admin_site_modo(request: Request, modo: str = Form("0"),
+                    recesso_data_inicio: str = Form(""), recesso_data_fim: str = Form(""),
+                    recesso_motivo: str = Form(""), recesso_gratidao: str = Form(""),
+                    recesso_motivacao: str = Form(""), manutencao_mensagem: str = Form(""),
+                    manutencao_motivacao: str = Form("")):
+    """Salva o modo do site e os textos/datas. Campo de texto vazio = usa o padrão.
+    Datas vazias ou inválidas são ignoradas (a tela esconde o período)."""
+    if not admin_logado(request):
+        return RedirectResponse("/admin")
+    modo = modo if modo in MODOS_BLOQUEIO else "0"
+    db.set_config("modo_bloqueio", modo)
+    for chave, valor in (("recesso_data_inicio", recesso_data_inicio),
+                         ("recesso_data_fim", recesso_data_fim)):
+        v = (valor or "").strip()
+        if not v or re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+            db.set_config(chave, v)
+    db.set_config("recesso_motivo", recesso_motivo.strip())
+    db.set_config("recesso_gratidao", recesso_gratidao.strip())
+    db.set_config("recesso_motivacao", recesso_motivacao.strip())
+    db.set_config("manutencao_mensagem", manutencao_mensagem.strip())
+    db.set_config("manutencao_motivacao", manutencao_motivacao.strip())
+    return RedirectResponse("/admin/site?salvo=1", status_code=303)
 
 
 @app.get("/api/health")
